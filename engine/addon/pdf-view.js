@@ -92,6 +92,70 @@
 		return viewer.zoom / viewer.calculateZoomToWidth();
 	};
 
+	/**
+	 * Two fingers move the pages as well as making them larger: what was between them stays between them. As long as they are as far
+	 * from each other as at the beginning, nothing gets larger. The engine never moved the pages, kept the middle of the screen where it
+	 * was, and counted in whole percents.
+	 */
+	const Touches = AscCommon.CMobileTouchManager.prototype;
+	const SLIP = 16; // px between the fingers
+	let pinch = null; // {x, y, room, zoom, next, frame}: the middle between two fingers, how far they were from each other at first, how large the pages were when that changed, and {x, y, room} as it is now
+
+	/** @returns {{x: number, y: number, room: number}|null} null: these are not two fingers on a PDF */
+	function betweenFingers(touches) {
+		const [one, other] = Object.values(touches.pointerTouchesCoords);
+		return other && touches.Api.isPdfEditor() ? {x: (one.X + other.X) / 2, y: (one.Y + other.Y) / 2, room: Math.hypot(one.X - other.X, one.Y - other.Y) || 1} : null;
+	}
+	function follow(touches) {
+		const viewer = touches.Api.DocumentRenderer, {x, y, room} = pinch.next;
+		pinch.frame = 0;
+		if (!pinch.zoom && Math.abs(room - pinch.room) > SLIP) {
+			pinch.zoom = viewer.zoom;
+			pinch.room = room;
+			viewer.fixZoomCoord(pinch.x, pinch.y);
+			viewer.skipClearZoomCoord = true;
+		}
+		if (pinch.zoom && viewer.zoomCoordinate) {
+			viewer.zoomCoordinate.xShift += x - pinch.x;
+			viewer.zoomCoordinate.yShift += y - pinch.y;
+			viewer.setZoom(Math.max(touches.ZoomValueMin, Math.min(touches.ZoomValueMax, 100 * pinch.zoom * room / pinch.room)) / 100);
+		} else {
+			viewer.scrollToXY(viewer.scrollY + pinch.y - y, viewer.scrollX + pinch.x - x);
+		}
+		pinch.x = x;
+		pinch.y = y;
+	}
+
+	const comeDown = Touches.onTouchStart;
+	Touches.onTouchStart = function () {
+		const answer = comeDown.apply(this, arguments), at = AscCommon.MobileTouchMode.Zoom === this.Mode ? betweenFingers(this) : null;
+		pinch = at && {x: at.x, y: at.y, room: at.room, zoom: 0, next: null, frame: 0};
+		return answer;
+	};
+	const move = Touches.onTouchMove;
+	Touches.onTouchMove = function (e) {
+		if (!pinch)
+			return move.apply(this, arguments);
+		this.checkPointerMultiTouchAdd(e);
+		pinch.next = betweenFingers(this) || pinch.next;
+		// Each finger tells for itself where it is. Between the two they would seem to be further from each other.
+		pinch.frame = pinch.frame || window.requestAnimationFrame(() => { if (pinch && pinch.frame) follow(this); });
+		AscCommon.stopEvent(e);
+		return false;
+	};
+	const leave = Touches.onTouchEnd;
+	Touches.onTouchEnd = function () {
+		if (pinch) {
+			const viewer = this.Api.DocumentRenderer;
+			if (pinch.frame)
+				follow(this);
+			pinch = null;
+			viewer.skipClearZoomCoord = false;
+			viewer.clearZoomCoord();
+		}
+		return leave.apply(this, arguments);
+	};
+
 	// ---- choosing text ----
 
 	/** A corner of a letter, as px from the upper left corner of the viewer. */

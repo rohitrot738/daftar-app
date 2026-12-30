@@ -1,6 +1,6 @@
 // Which page a file of the phone belongs to: that of an editor, or the one that shows PDFs.
 import { ConvertError } from './converter/error.js';
-import { formatOf } from './converter/foreign.js';
+import { formatOf, isForeign } from './converter/foreign.js';
 import { inspect } from './converter/parts.js';
 import { typeOfName } from './files.js';
 import { PlatformError } from './platform.js';
@@ -11,10 +11,10 @@ import { ask } from './ui.js';
 export const addressOf = (type, what) => `/ui/editor/page/${type === 'pdf' ? 'pdf' : 'main'}/index.html?${new URLSearchParams({ type, ...what })}`;
 
 async function typeOf(platform, { id, name }, isTrusted) {
-  const byName = isTrusted ? typeOfName(name) ?? (/\.pdf$/i.test(name) ? 'pdf' : null) : null;
+  const byName = isTrusted ? typeOfName(name) : null;
   if (byName) return byName;
   const bytes = await platform.readFile(id), format = formatOf(name, bytes);
-  if (!format || typeOfName(`.${format.ext}`)) return inspect(bytes).type; // it says what is wrong
+  if (!format || (!isForeign(format.ext) && format.type !== 'pdf')) return inspect(bytes).type; // it says what is wrong
   if (!format.type) throw new ConvertError('password'); // the page of the editor could ask for it, but which one?
   return format.type;
 }
