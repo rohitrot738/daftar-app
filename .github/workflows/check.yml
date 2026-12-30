@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.0 a5e5c83 only=slide-transitions rare slide-show"
+run-name: "v0.6.0 a5e5c83 witness=true"
 on:
   push:
     branches: [checks]
@@ -10,4 +10,4 @@ jobs:
     uses: ./.github/workflows/build-apk.yml
     with:
       version: "v0.6.0"
-      only: "slide-transitions rare slide-show"
+      witness: true
