@@ -37,8 +37,8 @@ class PdfTest {
 
         editor.tool("note")
         phone.tap(x + 100, y + 60)
-        phone.tap("dialog textarea")
-        phone.untilKeyboard()
+        phone.untilKeyboard() // by itself, and the sheet rises with it: a finger on its way to the field would meet something else
+        phone.untilQuiet()
         phone.write("यहाँ नक़्शा जोड़ना")
         phone.picture("a note for a PDF")
         phone.tap("dialog .button")
