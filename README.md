@@ -86,8 +86,7 @@ npx playwright-core install --no-shell chromium      # एक बार
 CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()") npm run test:browser
 ```
 
-हर push पर [GitHub Actions](https://github.com/rohitrot738/daftar-app/actions) यही सब शुरू से बनाकर जाँचता है, और APK को
-एमुलेटर में भी चलाता है। सारी जाँचें और उनके नतीजे [जाँचें](docs/TESTS.md) में हैं।
+हर version को GitHub शुरू से बनाकर जाँचता है (`scripts/check.sh`), और APK को एमुलेटर में भी चलाता है। सारी जाँचें और उनके नतीजे [जाँचें](docs/TESTS.md) में हैं।
 
 ## लाइसेंस
 

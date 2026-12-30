@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Compiles the part of ONLYOFFICE that reads PDF files, with text.patch → build/pdf-reader/drawingfile.js and .wasm
-# usage: engine/pdf/build.sh          does nothing when they are there already. Needs git, python, java, npm and an hour of one processor
+# usage: engine/pdf/build.sh          does nothing when they are there already. Needs git, python, java, npm, perl, make and an hour of one processor
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # https://github.com/ONLYOFFICE/core and build_tools (AGPL-3.0), v9.3.0.140 like the engine (engine/version.env)
 CORE=269dd9b8bc9e869fc250f26cefbb908344a533c5
 TOOLS=849d78fea08ff3bf1329e7a7f31def02f30d0918
 ICU=2d029329c82c7792b985024b2bdab5fc7278fbc8 # https://github.com/unicode-org/icu release-74-2, as in build_tools
+OPENSSL=36eadf1f84daa965041cce410b4ff32cbda4ef08 # https://github.com/openssl/openssl OpenSSL_1_1_1f, as in build_tools: how some passwords are checked
 CLOSURE=20240317.0.0
 
 ours=$PWD/engine/pdf out=$PWD/build/pdf-reader
@@ -22,6 +23,8 @@ fetch build_tools https://github.com/ONLYOFFICE/build_tools "$TOOLS"
 fetch icu https://github.com/unicode-org/icu "$ICU"
 mkdir -p core/Common/3dParty/icu
 mv icu/icu4c core/Common/3dParty/icu/icu
+fetch core/Common/3dParty/openssl/openssl https://github.com/openssl/openssl "$OPENSSL"
+(cd core/Common/3dParty/openssl/openssl && ./config enable-md2 no-shared no-asm && make build_generated) > "$out/log" 2>&1 || { tail -n 20 "$out/log"; exit 1; }
 npm install --silent --no-audit --no-fund --prefix sdkjs/build "google-closure-compiler-java@$CLOSURE"
 git -C core apply "$ours/text.patch"
 
