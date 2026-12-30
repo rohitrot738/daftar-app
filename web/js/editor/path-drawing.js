@@ -1,6 +1,6 @@
 // A finger draws a way over the slide: a layer over the file that takes one stroke, and then is gone.
 import { t } from '../strings.js';
-import { icon, make, toast } from '../ui.js';
+import { icon, make, neverThrows, toast } from '../ui.js';
 import { turnsOf } from './ink-shapes.js';
 
 let leave = null; // ends the one that is there
@@ -49,7 +49,7 @@ export const drawPath = (holder, onSlideAt) => new Promise((resolve) => {
     pen.clearRect(0, 0, canvas.width, canvas.height);
     toast(t('path.help'));
   };
-  canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false }); // else a finger that goes up in full swing throws the page, and the next tap only stops that
+  neverThrows(canvas);
   cancel.onclick = () => end(null);
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup']) layer.addEventListener(type, (event) => event.stopPropagation()); // the file below hears nothing of it
   leave = () => end(null);
