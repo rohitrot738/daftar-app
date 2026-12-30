@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.3 9308e4d phone=KeepWorkTest PdfTest android=36"
+run-name: "v0.6.3 7cbc556 phone=KeepWorkTest PdfTest android=35"
 on:
   push:
     branches: [checks]
@@ -11,4 +11,4 @@ jobs:
     with:
       version: "v0.6.3"
       phone: "KeepWorkTest PdfTest"
-      android: "36"
+      android: "35"
