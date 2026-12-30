@@ -43,6 +43,7 @@ export const BARE = '<!doctype html><link rel="icon" href="data:,">';
 
 /** Runs in the page: keeps in window.happened what was touched last, and what opened and closed. For the report of a test that fails. */
 function noteWhatHappens() {
+  if (window !== top) return; // what is pasted goes through a frame where no script may run, and Chrome calls a listener there a fault
   const happened = window.happened = [], note = (what) => { happened.push(`${Math.round(performance.now())} ${what}`); if (happened.length > 40) happened.shift(); };
   const nameOf = (element) => (element.id ? `#${element.id}` : element.dataset?.tool ?? element.dataset?.menu ?? (element.parentElement ? `${element.localName} in ${nameOf(element.parentElement)}` : element.localName ?? 'page'));
   for (const type of ['pointerdown', 'pointercancel', 'click']) addEventListener(type, ({ target }) => note(`${type} ${nameOf(target)}`), true);
