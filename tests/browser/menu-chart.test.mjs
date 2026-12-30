@@ -294,12 +294,13 @@ test('names become places in a scatter chart when all of them are numbers', asyn
 test('it has a title above it, over it, or none', async () => {
   await chart();
   await use('chartTitle');
-  await type('chartTitleText', 'बिक्री 2026');
-  assert.equal(words(titleOf(await xml())), 'बिक्री 2026');
+  await type('chartTitleText', 'बिक्री 🏠 2026');
+  assert.equal(words(titleOf(await xml())), 'बिक्री 🏠 2026');
+  assert.equal(await valueOf('chartTitleText'), 'बिक्री 🏠 2026'); // whoever changes it goes on from there
   assert.equal(number(titleOf(await xml()), 'c:overlay', 'val'), 0);
   await use('title-over');
   assert.equal(number(titleOf(await xml()), 'c:overlay', 'val'), 1);
-  assert.equal(words(titleOf(await xml())), 'बिक्री 2026');
+  assert.equal(words(titleOf(await xml())), 'बिक्री 🏠 2026');
   await use('title-none');
   assert.equal(titleOf(await xml()), undefined);
   assert.equal(number(await xml(), 'c:autoTitleDeleted', 'val'), 1);

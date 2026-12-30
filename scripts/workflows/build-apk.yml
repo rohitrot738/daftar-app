@@ -43,14 +43,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && '-phone' || inputs.chromium && format('-chromium-{0}', inputs.chromium) || inputs.witness && '-witness' || '' }}
+  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && '-phone' || inputs.chromium && format('-chromium-{0}', inputs.chromium) || inputs.witness && '-witness' || inputs.android && format('-android-{0}', inputs.android) || '' }}
   cancel-in-progress: true
 
 jobs:
   # The pages with the engine and the converter. The same files are not built a second time.
   pages:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180 # with a new reader of PDF files
     outputs:
       key: ${{ steps.key.outputs.key }}
     steps:
@@ -89,6 +89,20 @@ jobs:
             build/engine/names
             build/engine/stamp
           key: engine-${{ hashFiles('engine/**') }}
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true'
+        id: reader
+        uses: actions/cache/restore@v6
+        with:
+          path: build/pdf-reader
+          key: pdf-reader-${{ hashFiles('engine/pdf/**') }}
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true' && steps.reader.outputs.cache-hit != 'true'
+        name: Build the reader of PDF files
+        run: engine/pdf/build.sh
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true' && steps.reader.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build/pdf-reader
+          key: pdf-reader-${{ hashFiles('engine/pdf/**') }}
       - if: steps.pages.outputs.cache-hit != 'true'
         name: Build the pages
         env:

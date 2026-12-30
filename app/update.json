@@ -1,11 +1,11 @@
 {
-  "version": "0.6.1",
-  "code": 601,
-  "size": 30497719,
-  "sha256": "7153b390844aeca155759c59d0af277d15f5c26cda62da2e13568b90acfed925",
+  "version": "0.6.2",
+  "code": 602,
+  "size": 37682859,
+  "sha256": "554b957a293849cdff0aa76cb27d40d220ca624def79db7a68282291add53f30",
   "oldestAndroid": 26,
   "notes": {
-    "hi": "PowerPoint में अब पूरे मेनू हैं: फ़ाइल, होम, इंसर्ट, डिज़ाइन, ट्रांज़िशन, एनिमेशन, स्लाइड शो, रिव्यू और व्यू।\nWord, Excel और PowerPoint में SmartArt, और आकृतियाँ मिलाना।\nछिपाई हुई तस्वीरें, स्लाइडों के लिंक और ट्रांज़िशन की आवाज़ें सेव करने पर अब नहीं खोतीं।\nनया version अब ऐप के अंदर से ही आता है।",
-    "en": "Presentations now have all menus: File, Home, Insert, Design, Transitions, Animations, Slide show, Review and View.\nSmartArt and merging of shapes in documents, sheets and presentations.\nHidden pictures, links between slides and sounds of transitions are no longer lost on saving.\nNew versions now come from inside the app."
+    "hi": "PDF फ़ाइलें अब दफ़्तर में ही खुलती हैं: ऐप से, WhatsApp, Gmail और फ़ाइल मैनेजर से। पासवर्ड वाली भी।\nPDF में खोजना, टेक्स्ट चुनकर कॉपी करना, विषय सूची, लिंक, किसी पन्ने पर जाना, रात के रंग, भेजना और प्रिंट।\nफ़ाइल दोबारा खोलने पर वही पन्ना आता है जहाँ आपने छोड़ा था।\nचार्ट के शीर्षक और SmartArt का इमोजी वाला टेक्स्ट बदलने पर अब नहीं बिगड़ता।",
+    "en": "PDF files now open in Daftar: from the app, WhatsApp, Gmail and the file manager, also with a password.\nIn a PDF: search, copy text, contents, links, go to a page, colours for the night, send and print.\nA file opens again at the page where you left it.\nEmoji in titles of charts and in SmartArt stay as they are when the text is changed."
   }
 }

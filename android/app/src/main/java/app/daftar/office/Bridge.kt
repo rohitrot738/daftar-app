@@ -109,7 +109,7 @@ class Bridge(@Volatile var activity: MainActivity, private val page: WebView, pr
         "$NEW.presentationml.presentation", "$NEW.presentationml.slideshow", "$NEW.presentationml.template", POWERPOINT,
         "$POWERPOINT.presentation.macroEnabled.12", "$POWERPOINT.slideshow.macroEnabled.12", "$POWERPOINT.template.macroEnabled.12",
         "$OPEN.text", "$OPEN.text-flat-xml", "$OPEN.spreadsheet", "$OPEN.spreadsheet-flat-xml", "$OPEN.presentation",
-        "application/rtf", "application/xml", "text/*", "application/octet-stream", "application/zip",
+        "application/pdf", "application/rtf", "application/xml", "text/*", "application/octet-stream", "application/zip",
     )
 
     private fun anyOf(type: String) = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type)
