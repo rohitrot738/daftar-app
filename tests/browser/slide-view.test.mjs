@@ -112,6 +112,16 @@ test('all slides small: to one of them, and one to another place', async () => {
   assert.deepEqual(await titles(), ['एक', 'दो', 'तीन']);
 });
 
+test('a slide that is let go at once lies where the finger was last', async () => {
+  await deck('view', 'एक', 'दो', 'तीन');
+  await use('slidesSmall');
+  const [x, y] = await middleOf(small(2)), [toX, toY, width] = await middleOf(small(0));
+  await phone.drag([[x, y]], 600, [[toX - width / 4, toY]]);
+  await phone.wait();
+  assert.deepEqual(await chosen(), [0]);
+  await page.getByRole('button', { name: 'बंद करें' }).last().tap();
+});
+
 test('sections fold among the small slides', async () => {
   await deck('home', 'एक', 'दो', 'तीन');
   await goTo(1);

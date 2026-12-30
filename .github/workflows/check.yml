@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.0 e438d3b only=slide-animations slide-view slide-media"
+run-name: "v0.6.2 c5583cb only=pdf-view search pdf"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.0"
-      only: "slide-animations slide-view slide-media"
+      version: "v0.6.2"
+      only: "pdf-view search pdf"
