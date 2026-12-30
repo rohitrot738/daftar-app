@@ -34,7 +34,7 @@ test('the pages are seen and scroll before the engine is ready, which then shows
     await held;
     await route.continue();
   });
-  await begin(colorful);
+  const opening = begin(colorful); // it is only done with the engine
   await page.locator('#cover[data-early] canvas').first().waitFor();
   isLike(await colorAt(100), [255, 0, 0]);
   assert.equal(await page.locator('#name').innerText(), 'रंग');
@@ -42,6 +42,7 @@ test('the pages are seen and scroll before the engine is ready, which then shows
   await page.waitForTimeout(500);
   const early = await page.locator('#holder').boundingBox(), before = [await colorAt(20), await colorAt(300), await colorAt(early.height - 20)];
   letGo();
+  await opening;
   await ready();
   assert.equal(await page.locator('.early').count(), 0);
   assert.deepEqual([await colorAt(20), await colorAt(300), await colorAt(early.height - 20)], before);
@@ -64,7 +65,7 @@ test('the page that shows a PDF never draws it itself, also not in a new size', 
   });
   await begin(colorful);
   await ready();
-  for (const number of [1, 2, 5]) {
+  for (const number of [1, 2, 4]) { // the last one does not come to the top
     await page.evaluate((number) => window.Asc.editor.goToPage(number), number);
     await isDrawn();
     isLike(await colorAt(100), COLORS[number].split(' ').map((part) => 255 * part));

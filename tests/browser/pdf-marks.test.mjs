@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { dialog, fixture, newPhoneForEachTest, openFile, page, phone, ready } from '../support/app.mjs';
+import { lookInto } from '../support/pdf.mjs';
 
 newPhoneForEachTest();
 const [WIDTH, HEIGHT] = [595.28, 841.89]; // A4 in points
@@ -107,7 +108,7 @@ test('marks get into the file, and nothing else in it changes', async (t) => {
   assert.ok(after.subarray(0, before.length).equals(Buffer.from(before)), 'the file was written anew');
   const counted = await call('pdfCounts');
   assert.deepEqual(counted.texts, {}); // nobody has filled in the field that is there
-  assert.deepEqual(await page.evaluate((file) => window.Daftar.lookIntoPdf(Uint8Array.fromBase64(file), ''), after.toString('base64')), { ...counted, texts: { name: 'Asha' } });
+  assert.deepEqual(await lookInto(after), { ...counted, texts: { name: 'Asha' } });
   const old = objects(before), anew = [...objects(after.subarray(before.length)).keys()].filter((number) => old.has(number));
   t.diagnostic(`written anew: ${anew.map((number) => `${number}${/\/Type \/\w+/.exec(old.get(number))?.[0] ?? ''}`)}`);
   assert.deepEqual(anew.filter((number) => /\/Type \/Annot\b/.test(old.get(number))), []);
@@ -166,7 +167,7 @@ test('changes to the marks of others get into the file, and the rest stays', asy
   await call('talkOnPdfMark', ink.id, { add: 'रास्ता' }, 'मीरा');
   await call('removePdfMarks', [square.id]);
   const after = await written(before), counted = await call('pdfCounts');
-  assert.deepEqual(await page.evaluate((file) => window.Daftar.lookIntoPdf(Uint8Array.fromBase64(file), ''), after.toString('base64')), { ...counted, texts: { name: 'Asha' } });
+  assert.deepEqual(await lookInto(after), { ...counted, texts: { name: 'Asha' } });
   await openPdf(after);
   const now = await marks();
   assert.deepEqual(now.map(({ kind, color, by, said }) => [kind, color, by, said.map(({ by, text }) => `${by}: ${text}`)]), [
@@ -237,9 +238,8 @@ test('a file with a password keeps it', async () => {
   assert.equal(await chooseWord(120, 142), 'report');
   await call('markChosenInPdf', 'highlight', YELLOW, 0.4, 'मीरा');
   const after = await written(before, '1234');
-  const look = (password) => page.evaluate(([file, password]) => window.Daftar.lookIntoPdf(Uint8Array.fromBase64(file), password), [after.toString('base64'), password]);
-  assert.deepEqual(await look('1234'), { pages: 6, marks: 3, texts: {} }); // two links
-  assert.equal(await look(''), null);
+  assert.deepEqual(await lookInto(after, '1234'), { pages: 6, marks: 3, texts: {} }); // two links
+  assert.equal(await lookInto(after), null);
   assert.equal((await marks()).length, 1); // the shown file is as before
   await openPdf(after, '1234');
   assert.deepEqual((await marks()).map(({ kind, color, page }) => [kind, color, page]), [['highlight', YELLOW, 0]]);
@@ -247,10 +247,9 @@ test('a file with a password keeps it', async () => {
 
 test('a finished file is looked into, and a broken one is told from it', async () => {
   await openPdf(fixture('pages.pdf'));
-  const look = (bytes) => page.evaluate((file) => window.Daftar.lookIntoPdf(Uint8Array.fromBase64(file), ''), Buffer.from(bytes).toString('base64'));
-  const { pages, marks: count } = await look(fixture('marked.pdf'));
+  const { pages, marks: count } = await lookInto(fixture('marked.pdf'));
   assert.equal(pages, 2);
   assert.ok(count >= 10, String(count));
-  assert.equal(await look(Buffer.from('%PDF-1.7 and nothing else')), null);
+  assert.equal(await lookInto(Buffer.from('%PDF-1.7 and nothing else')), null);
   assert.equal(await chooseWord(100, 92), 'Start'); // the shown file still works
 });

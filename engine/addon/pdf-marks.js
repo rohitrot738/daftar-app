@@ -113,7 +113,7 @@
 	};
 
 	/**
-	 * What the file has with these changes, for lookIntoPdf() to find it there.
+	 * What the file has with these changes, for web/js/pdf/look.js to find it there.
 	 * @returns {{pages: number, marks: number, texts: Object<string, string>}} how many pages and marks. texts: what was written into the fields of a form, by their names
 	 */
 	Daftar["pdfCounts"] = function (api) {
@@ -122,24 +122,6 @@
 			"pages": viewer.file.pages.length, "marks": viewer.file.nativeFile["getAnnotationsInfo"]().length + amountIn(viewer.getPDFDoc()) - before,
 			"texts": Daftar["textsWritten"](api)
 		};
-	};
-
-	/** What is in a finished file. @returns {{pages: number, marks: number, texts: Object<string, string>}|null} null: it does not open */
-	Daftar["lookIntoPdf"] = function (bytes, password) {
-		const viewer = window["AscViewer"], shown = window["drawingFile"];
-		let file;
-		try {
-			file = viewer.createFile(bytes);
-			if (file && file.isNeedPassword())
-				viewer.setFilePassword(file, password);
-			return file && file.isValid() ? {
-				"pages": file.pages.length, "marks": file.nativeFile["getAnnotationsInfo"]().length, "texts": Daftar["textsInPdf"](file.nativeFile["getInteractiveFormsInfo"]())
-			} : null;
-		} finally {
-			if (file)
-				file.close();
-			window["drawingFile"] = shown;
-		}
 	};
 
 	// ---- when ----

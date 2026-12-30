@@ -2,6 +2,7 @@
 import { ConvertError } from '../converter/error.js';
 import { load } from '../editor/load.js';
 import { engineTexts, getLanguage } from '../strings.js';
+import { lookInto } from './look.js';
 
 const WAIT = 300; // ms after the last letter of what is looked for, for a long file takes a moment each time
 const PATIENCE = 5000; // ms for the first picture. White pages are better than none
@@ -81,8 +82,10 @@ export async function openPdf({ holder, bytes, password = '', askPassword, pictu
           ++times;
           if (tried === null) resolve(false);
           else {
-            password = tried;
-            known = know(null);
+            if (password !== tried) {
+              password = tried;
+              known = know(null);
+            }
             Daftar.openPdfWith(api, tried);
           }
         });
@@ -232,7 +235,7 @@ export async function openPdf({ holder, bytes, password = '', askPassword, pictu
     /** @returns {{pages: number, marks: number, texts: Object<string, string>}} how many the file has with these changes, and what was written into the fields of a form */
     counts: () => Daftar.pdfCounts(api),
     /** The same of a finished file, or null when it does not open. */
-    look: (bytes, password) => Daftar.lookIntoPdf(bytes, password),
+    look: lookInto,
     isModified: () => Daftar.isModified(),
     markSaved: () => Daftar.markSaved(api),
     markUnsaved: () => Daftar.markUnsaved(api),

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { back, button, dialog, endApp, fixture, isHome, message, newestFile, newPhoneForEachTest, openFile, page, phone, ready, says, status, tool } from '../support/app.mjs';
+import { lookInto } from '../support/pdf.mjs';
 
 newPhoneForEachTest();
 const NAME = 'फ़ॉर्म.pdf', HEIGHT = 841.89;
@@ -66,7 +67,6 @@ const spot = (x, y, number = 1) => page.evaluate(([number, x, y]) => {
   const { x: left, y: top } = document.getElementById('holder').getBoundingClientRect(), matrix = window.inside.Asc.editor.DocumentRenderer.getPDFDoc().pagesTransform[number - 1].invert;
   return [left + matrix.TransformPointX(x, y), top + matrix.TransformPointY(x, y)];
 }, [number, x, y]);
-const look = (bytes) => page.evaluate((file) => window.Daftar.lookIntoPdf(Uint8Array.fromBase64(file), ''), Buffer.from(bytes).toString('base64'));
 async function save() {
   await button('सेव').tap();
   await message('सेव हो गई');
@@ -119,7 +119,7 @@ test('a form is filled in with the phone\'s keyboard, and all of it is in the sa
   const bytes = await save();
   assert.ok(Buffer.from(bytes).subarray(0, fixture('form.pdf').length).equals(fixture('form.pdf')), 'the old part of the file is as it was');
   for (const box of [[200, 720, 400, 742], [200, 690, 300, 712], [200, 650, 300, 682]]) assert.ok(painted(bytes, box) > 0.02, `another program shows ${box}: ${painted(bytes, box)}`);
-  const { texts } = await look(bytes);
+  const { texts } = await lookInto(bytes);
   assert.deepEqual([texts.name, texts.pin, texts.address], ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान 🏠\nपटना']);
   await back();
   await isHome();
@@ -156,7 +156,7 @@ test('numbers are taken as people write them, and the form counts', async () => 
   await message('इस खाने का हिसाब फ़ॉर्म ख़ुद लगाता है');
   await tapField('office');
   await message('यह खाना सिर्फ़ पढ़ने के लिए है');
-  const { texts } = await look(await save());
+  const { texts } = await lookInto(await save());
   assert.deepEqual([texts['bill.amount'], texts['bill.total'], texts.product].map(Number), [12345.5, 12340.5, 24691]);
 });
 
@@ -361,5 +361,5 @@ test('a signature goes into the field for it, also on a page that lies on its si
   await phone.wait(300);
   const after = await frame().boundingBox();
   assert.ok(Math.abs(after.x - before.x - 30) < 3 && Math.abs(after.y - before.y - 40) < 3, JSON.stringify([before, after]));
-  assert.ok((await look(await save())).marks >= 2);
+  assert.ok((await lookInto(await save())).marks >= 2);
 });

@@ -6,9 +6,10 @@ const tick = () => new Promise((resolve) => { setTimeout(resolve, 5); });
 const page = (number, width = 100) => ({ page: number, width, height: 100, color: 1 });
 
 /** The one who draws, whose answers the test gives. */
-async function start(pages = 10) {
+async function start(pages = 10, isHeard = true) {
   const worker = { sent: [], postMessage: (work) => worker.sent.push(work), terminate() { worker.isGone = true; } };
   const pictures = createPictures({ worker, pickFont: async (name, style) => `${name}-${style}` });
+  if (isHeard) pictures.onText(() => {});
   const say = async (data) => {
     worker.onmessage({ data });
     await tick();
@@ -113,7 +114,9 @@ test('when it breaks down, everybody hears of it, and somebody else draws', asyn
   const told = [];
   pictures.onPicture((number) => told.push(number));
   pictures.want([page(0)], []);
-  worker.onerror();
+  let isKept = false; // from the page, which takes a fault that it hears of for its own
+  worker.onerror({ preventDefault() { isKept = true; } });
+  assert.equal(isKept, true);
   assert.deepEqual(told, [null]);
   assert.equal(pictures.take(0, 100, 100, 1), undefined);
   assert.equal(pictures.isDone(), true);
@@ -132,6 +135,29 @@ test('text that somebody waits for comes first', async () => {
   await say({ read: 4, text: new Uint8Array(2) });
   assert.deepEqual(worker.sent.at(-1), { read: 3 });
   assert.deepEqual(told, [[1, 1], [4, 2]]);
+});
+
+test('no text is read before somebody listens, for it would be lost', async () => {
+  const { worker, pictures, say } = await start(2, false);
+  pictures.want([page(0)], []);
+  await say({ drawn: page(0), picture: { close() {} } });
+  assert.deepEqual(worker.sent.slice(1), [{ draw: page(0) }]);
+  const told = [];
+  pictures.onText((number) => told.push(number));
+  await say({ read: 0, text: null });
+  await say({ read: 1, text: null });
+  assert.deepEqual(told, [0, 1]);
+});
+
+test('a file that opens only with its password is not touched before that', async () => {
+  const worker = { sent: [], postMessage: (work) => worker.sent.push(work), terminate() {} }, pictures = createPictures({ worker, pickFont: async () => '' });
+  pictures.onText(() => {});
+  const first = pictures.open(new Uint8Array(3), ''), second = pictures.open(null, '1234');
+  worker.onmessage({ data: { opened: null, isLocked: true } });
+  assert.equal(await first, null);
+  worker.onmessage({ data: { opened: [{ width: 8, height: 11, turn: 0 }], isLocked: false } });
+  assert.equal((await second).length, 1);
+  assert.deepEqual(worker.sent.slice(2), [{ read: 0 }]);
 });
 
 test('a font that is not in the file comes from the app', async () => {

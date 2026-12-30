@@ -75,8 +75,8 @@ class PdfTest {
         val file = phone.addFile("फ़ॉर्म.pdf", before)
         editor.open(file)
         tapField("name")
-        phone.tap("dialog input")
-        phone.untilKeyboard()
+        phone.untilKeyboard() // by itself here too
+        phone.untilQuiet()
         phone.write("क्षितिज श्रीवास्तव")
         phone.picture("a field of a form")
         phone.tap("dialog .button")

@@ -19,13 +19,14 @@ export function createPictures({ pickFont, worker = new Worker(new URL('draw.js'
   let seen = [], around = [], changed = 0; // what is wanted now, and when its size has changed
   let asked = [], room = TEXTS; // asked: pages whose text is needed at once
   const listeners = new Set(), tellPicture = (page) => listeners.forEach((fn) => fn(page)); // of pictures
-  let tellOpen = () => {}, tellText = () => {};
+  const opening = []; // who waits for the file to open, in turn
+  let tellText = null; // no text is read before somebody listens
 
   function giveUp() {
     if (isBroken) return;
     isBroken = true;
     worker.terminate();
-    tellOpen(null);
+    for (const tell of opening.splice(0)) tell(null);
     tellPicture(null);
   }
   function send(work) {
@@ -41,6 +42,7 @@ export function createPictures({ pickFont, worker = new Worker(new URL('draw.js'
       if (rest <= 0) return void send({ draw: picture });
       timer = setTimeout(next, rest);
     }
+    if (!tellText) return;
     let page = asked.find((one) => !texts.has(one));
     if (page === undefined && !picture && room > 0) for (page = 0; texts.has(page);) ++page; // nothing else to do
     if (page < count) send({ read: page });
@@ -64,8 +66,9 @@ export function createPictures({ pickFont, worker = new Worker(new URL('draw.js'
 
   const answers = {
     opened({ opened }) {
-      count = opened?.length ?? 0;
-      tellOpen(opened);
+      const tell = opening.shift();
+      count = opening.length ? 0 : opened?.length ?? 0;
+      tell(opened);
     },
     font: async ({ font: { key, name, style } }) => worker.postMessage({ font: { key, id: await pickFont(name, style) } }),
     drawn({ drawn: { page, ...size }, picture }) {
@@ -92,7 +95,11 @@ export function createPictures({ pickFont, worker = new Worker(new URL('draw.js'
     for (const [name, answer] of Object.entries(answers)) if (name in data) answer(data);
     next();
   };
-  worker.onerror = giveUp;
+  worker.onerror = (event) => {
+    event.preventDefault(); // the page goes on without it, so nothing is wrong there
+    if (event.message) console.error(event.message);
+    giveUp();
+  };
 
   return {
     /**
@@ -105,7 +112,8 @@ export function createPictures({ pickFont, worker = new Worker(new URL('draw.js'
         resolve(null);
         return;
       }
-      tellOpen = resolve;
+      opening.push(resolve);
+      count = 0;
       worker.postMessage({ open: { bytes, password } });
     }),
     /** Somebody else draws from now on. */
@@ -116,7 +124,10 @@ export function createPictures({ pickFont, worker = new Worker(new URL('draw.js'
       return () => listeners.delete(fn);
     },
     /** @param {(page: number, text: Uint8Array|null) => void} fn */
-    onText(fn) { tellText = fn; },
+    onText(fn) {
+      tellText = fn;
+      next();
+    },
     /** @returns {ImageBitmap|null|undefined} the picture that there is, perhaps of another size. null: none yet. undefined: there will be none, so somebody else has to draw this page */
     take(page, width, height, color) {
       const one = kept.get(page);

@@ -47,6 +47,7 @@ platform.onBack(() => { // while the file opens
   return true;
 });
 platform.onReceived(giveUp); // the first page opens it
+$('back').onclick = giveUp;
 const settings = createSettings(platform), places = createPlaces(platform), questions = createQuestions(type);
 setLanguage(await settings.get('language'));
 showTexts();
@@ -229,7 +230,7 @@ async function start() {
     session.backup();
   });
   const seen = await early?.end();
-  if (seen) pdf.scrollTo(seen);
+  if (seen || (seen === 0 && lastPage)) pdf.scrollTo(seen); // somebody may have gone back to the top already
   else if (kept) pdf.goTo(Math.min(kept, pdf.count() - 1));
   tools.update();
   await pdf.drawn();

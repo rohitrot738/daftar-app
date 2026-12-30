@@ -3,7 +3,7 @@
 import { make } from '../ui.js';
 
 const BETWEEN = 8; // px, as in engine/addon/pdf-view.js
-const PAPER = 0xffffff, STILL = 120; // ms
+const PAPER = 0xffffff, STILL = 120, PATIENCE = 5000; // ms
 
 /**
  * @param {HTMLElement} cover  what is seen until the file is open. The pages take its place
@@ -61,7 +61,7 @@ export function showEarly({ cover, holder, pictures, pages, first }) {
 
   return {
     async end() {
-      while (isSeen && (isHeld || Date.now() - moved < STILL)) await new Promise((resolve) => { setTimeout(resolve, 20); });
+      for (const end = Date.now() + PATIENCE; isSeen && (isHeld || Date.now() - moved < STILL) && Date.now() < end;) await new Promise((resolve) => { setTimeout(resolve, 20); });
       forget();
       return isSeen ? view.scrollTop : null;
     },

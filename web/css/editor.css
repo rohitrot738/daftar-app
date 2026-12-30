@@ -287,12 +287,12 @@ button.part:active { background: var(--rule); }
 /* While the file opens: the whole cover, with its name on the printed label. */
 #cover { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; background: linear-gradient(90deg, var(--fold) 26px, var(--cover) 26px); }
 /* A PDF shows its pages already, while the engine still gets ready behind them. */
-#cover[data-early] { background: none; }
+#cover[data-early] { background: none; pointer-events: none; }
 #cover[data-early] .label { display: none; }
 .early { position: absolute; left: 0; right: 0; overflow: hidden auto; visibility: hidden; }
-[data-early] .early { visibility: visible; }
+[data-early] .early { visibility: visible; pointer-events: auto; }
 .early div { position: relative; }
-.early canvas { position: absolute; }
+.early canvas { position: absolute; pointer-events: none; } /* one that goes away would take the end of a touch with it */
 .label { width: min(66%, 300px); margin-left: 26px; padding: 18px 16px; outline: 2px solid; outline-offset: -8px; border: 2px solid; text-align: center; }
 .label b { display: block; font: 600 26px/1.3 var(--sign); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) { /* keeps moving while the engine is busy */

@@ -1,5 +1,5 @@
 // Draws the pages of a PDF and reads their text beside the page that shows them, which never stands still for that. It runs as
-// a worker, with the part of the engine that knows PDFs and its own copy of the file. pictures.js tells it what to do. A
+// a worker, with the part of the engine that knows PDFs and its own copy of the file. pictures.js tells it what to do, or look.js. A
 // classic worker, because that part can only be loaded with importScripts.
 const ROOT = new URL('../../', self.location.href), ENGINE = new URL('sdkjs/pdf/src/engine/', ROOT);
 const HEAD = [0xA0, 0x66, 0xD6, 0x20, 0x14, 0x96, 0x47, 0xFA, 0x95, 0x69, 0xB8, 0x50, 0xB0, 0x41, 0x49, 0x48]; // hides the first 32 bytes of the app's fonts
@@ -49,8 +49,8 @@ for (let i = 0; i < self.__fonts_ranges.length; i += 3) {
 }
 
 const LOCKED = 4;
-/** @param {{bytes?: Uint8Array, password?: string}} what  bytes: only the first time */
-async function open({ bytes, password }) {
+/** @param {Uint8Array} [bytes]  only the first time. @returns {Promise<number>} what is wrong with it. 0: nothing */
+async function load(bytes, password) {
   await ready;
   if (!file) {
     self.AscViewer.InitializeFonts();
@@ -58,10 +58,20 @@ async function open({ bytes, password }) {
     file.onRepaintPages = goOn;
     file.onUpdateStatistics = () => {};
   }
-  let fault = bytes ? file.loadFromData(bytes) : LOCKED;
-  if (fault === LOCKED && password) fault = file.loadFromDataWithPassword(password);
+  const fault = bytes ? file.loadFromData(bytes) : LOCKED;
+  return fault === LOCKED && password ? file.loadFromDataWithPassword(password) : fault;
+}
+/** @param {{bytes?: Uint8Array, password?: string}} what */
+async function open({ bytes, password }) {
+  const fault = await load(bytes, password);
   if (!fault && file.isNeedCMap()) file.setCMap(new Uint8Array(await (await read(new URL('cmap.bin', ENGINE))).arrayBuffer()));
   self.postMessage({ opened: fault ? null : file.getPages().map(({ W, H, Dpi, Rotate }) => ({ width: W / Dpi, height: H / Dpi, turn: Rotate ?? 0 })), isLocked: fault === LOCKED });
+}
+
+/** For look.js: what is in a finished file. */
+async function look({ bytes, password }) {
+  const fault = await load(bytes, password), pages = fault ? 0 : file.getPages().length;
+  self.postMessage({ looked: pages ? { pages, marks: file.getAnnotationsInfo().length, form: file.getInteractiveFormsInfo() } : null });
 }
 
 const goOn = () => waiting.splice(0).forEach((work) => work());
@@ -90,6 +100,7 @@ function readText(page) {
 self.onmessage = ({ data }) => {
   if (data.open) open(data.open);
   else if (data.draw) draw(data.draw);
+  else if (data.look) look(data.look);
   else if (data.font) fonts.get(data.font.key).come(data.font.id);
   else readText(data.read);
 };
