@@ -6,7 +6,7 @@ import { mimeOf } from '../../web/js/converter/foreign.js';
 
 const read = (path) => readFileSync(`android/app/src/main/${path}`, 'utf8');
 const EXTS = ['docx', 'docm', 'dotx', 'dotm', 'doc', 'odt', 'fodt', 'rtf', 'txt', 'html', 'xlsx', 'xlsm', 'xltx', 'xltm', 'xlsb', 'xls', 'ods', 'fods', 'csv',
-  'pptx', 'pptm', 'ppsx', 'ppsm', 'potx', 'potm', 'ppt', 'odp', 'pdf'];
+  'pptx', 'pptm', 'ppsx', 'ppsm', 'potx', 'potm', 'ppt', 'odp'];
 // Android knows types with small letters only since version 10. It does not take "rtf" and "csv" for what most others call them.
 const names = (ext) => [mimeOf(ext), mimeOf(ext).toLowerCase(), ...({ rtf: ['text/rtf'], csv: ['text/comma-separated-values'] }[ext] ?? [])];
 
