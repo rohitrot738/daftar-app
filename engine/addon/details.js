@@ -1,6 +1,6 @@
 // Details of drawings that the engine reads but does not write when it saves: space above and below a line in percent
 // of the height of its letters, and where the middle of a round gradient is. Most designs of slides have both. And distances
-// that became a little shorter each time.
+// that became a little shorter each time. And that letters take their font from the design.
 // Compiled together with each editor.
 (function () {
 	// ---- space around lines ----
@@ -127,6 +127,20 @@
 			writer.Seek(end);
 		};
 	}
+
+	// ---- letters that take their font from the design ----
+
+	// To draw, the engine takes the looks of some letters together and puts the real font in the place of the design's.
+	// But what it had taken were the names in the file themselves: saved like this, letters did not follow the design
+	// any more when somebody chose other fonts for it.
+	const Look = AscCommonWord.CTextPr.prototype, putFonts = Look.ReplaceThemeFonts;
+	Look.ReplaceThemeFonts = function () {
+		if (this.RFonts)
+			this.RFonts = this.RFonts.Copy();
+		if (this.FontFamily)
+			this.FontFamily = {Name: this.FontFamily.Name, Index: this.FontFamily.Index};
+		putFonts.apply(this, arguments);
+	};
 
 	// ---- every reader and writer: the engine makes new ones all the time, and one of each is there already ----
 

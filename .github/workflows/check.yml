@@ -1,5 +1,5 @@
 name: Check
-run-name: "probe fe1fd67 only=rare"
+run-name: "v0.6.0 2534c7d only=rare slide-table slide-look slide-home"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "probe"
-      only: "rare"
+      version: "v0.6.0"
+      only: "rare slide-table slide-look slide-home"
