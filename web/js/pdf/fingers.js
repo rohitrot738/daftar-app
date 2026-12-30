@@ -95,7 +95,7 @@ export function createFingers(pdf, holder, popup, tap) {
   let last = null; // the first one of two taps
 
   function down(event) {
-    if (popup.element.contains(event.target) || event.target.className === 'handle') return;
+    if (popup.element.contains(event.target) || event.target.closest('.handle, .frame')) return;
     clearTimeout(finger?.timer);
     if (!event.isPrimary) { // two fingers zoom
       if (finger) finger.hasMoved = true;

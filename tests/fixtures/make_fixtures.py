@@ -938,31 +938,121 @@ def pdfs(path, locked, guarded):
         writer.write(file)
 
 
+def value(thing):
+    """A part of a PDF. "/Name" is a name, other texts are texts."""
+    from pypdf.generic import ArrayObject, BooleanObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
+    if isinstance(thing, dict):
+        return DictionaryObject({NameObject(key): value(one) for key, one in thing.items()})
+    if isinstance(thing, (list, tuple)):
+        return ArrayObject(value(one) for one in thing)
+    if isinstance(thing, float):
+        return FloatObject(thing)
+    if isinstance(thing, bool):
+        return BooleanObject(thing)
+    if type(thing) is int:
+        return NumberObject(thing)
+    if type(thing) is str:
+        return NameObject(thing) if thing.startswith("/") else TextStringObject(thing)
+    return thing
+
+
+def form_pdf(path):
+    """Two pages to fill in, the second one lying on its side, with every kind of field and with scripts as other programs write them."""
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import ArrayObject, DecodedStreamObject, NameObject, NumberObject, TextStringObject
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen.canvas import Canvas
+    canvas = Canvas(str(path), pagesize=A4, invariant=1)
+    canvas.setFont("Helvetica", 12)
+    canvas.drawString(72, 790, "Application")
+    canvas.rect(72, 60, 451, 700)
+    canvas.showPage()
+    canvas.drawString(72, 790, "Remarks")
+    canvas.showPage()
+    canvas.save()
+    writer = PdfWriter(clone_from=PdfReader(path))
+    first, second = writer.pages
+    second[NameObject("/Rotate")] = NumberObject(90)
+    roots, counting = [], []
+
+    def stream(content, wide, high):
+        one = DecodedStreamObject()
+        one.set_data(content.encode())
+        one.update(value({"/Type": "/XObject", "/Subtype": "/Form", "/BBox": [0.0, 0.0, float(wide), float(high)]}))
+        return writer._add_object(one)
+
+    def widget(page, box, **more):
+        one = writer._add_object(value({"/Type": "/Annot", "/Subtype": "/Widget", "/Rect": [float(side) for side in box], "/F": 4, "/P": page.indirect_reference, **{f"/{key}": thing for key, thing in more.items()}}))
+        page.setdefault(NameObject("/Annots"), ArrayObject()).append(one)
+        return one
+
+    def scripts(**given):
+        return {f"/{when}": {"/S": "/JavaScript", "/JS": TextStringObject(script)} for when, script in given.items()}
+
+    def field(name, box, page=first, flags=0, label="", run=None, **more):
+        one = widget(page, box, T=name, Ff=flags, **({"TU": label} if label else {}), **({"AA": scripts(**run)} if run else {}), **more)
+        roots.append(one)
+        if run and "C" in run:
+            counting.append(one)
+        return one
+
+    look, signs = TextStringObject("/Helv 12 Tf 0 g"), TextStringObject("/ZaDb 0 Tf 0 g")
+
+    def text(name, box, **more):
+        return field(name, box, FT="/Tx", DA=look, **more)
+
+    def number(places, sign="", **more):
+        numbers = f'({places}, 0, 0, 0, "{sign}", true);'
+        return {"K": f"AFNumber_Keystroke{numbers}", "F": f"AFNumber_Format{numbers}", **more}
+
+    text("name", (200, 720, 400, 742), label="पूरा नाम", flags=2)
+    text("pin", (200, 690, 300, 712), label="पिन कोड", MaxLen=6)
+    text("address", (200, 630, 400, 682), label="पता", flags=1 << 12)
+    text("bill.amount", (200, 600, 300, 622), label="रक़म", run=number(2, "\u20b9 ", V="AFRange_Validate(true, 0, true, 100000);"))
+    text("bill.fee", (310, 600, 400, 622), label="छूट", run=number(2))
+    text("bill.total", (410, 600, 510, 622), label="कुल", flags=1, run=number(2, "\u20b9 ", C='AFSimple_Calculate("SUM", new Array ("bill.amount", "bill.fee"));'))
+    text("count", (200, 570, 300, 592), label="कितने", run=number(0))
+    text("product", (310, 570, 400, 592), flags=1, run={"C": '/** BVCALC bill.amount * count EVCALC **/\nvar a = this.getField("bill.amount").value;\nif (a > 0) { event.value = a * this.getField("count").value; } else event.value = "";'})
+    text("odd", (410, 570, 510, 592), flags=1, V="?", run={"C": 'event.value = util.printd("yyyy", new Date()) + this.getField("count").value;'})
+    text("tax", (200, 540, 300, 562), label="टैक्स", run={"K": "AFPercent_Keystroke(0, 0);", "F": "AFPercent_Format(0, 0);"})
+    text("born", (310, 540, 400, 562), label="जन्म की तारीख़", run={"K": 'AFDate_KeystrokeEx("dd/mm/yyyy");', "F": 'AFDate_FormatEx("dd/mm/yyyy");'})
+    text("office", (410, 540, 510, 562), flags=1, V="No. 7")
+
+    def boxes(size=14):
+        return {"/N": {"/Yes": stream("0 0 1 rg 2 2 10 10 re f", size, size), "/Off": stream("", size, size)}}
+
+    field("agree", (200, 510, 214, 524), FT="/Btn", label="मंज़ूर है", V="/Off", AS="/Off", AP=boxes(), MK={"/BC": [0.0], "/CA": "4"}, DA=signs)
+    paid = writer._add_object(value({"/T": "paid", "/FT": "/Btn", "/Ff": 1 << 15 | 1 << 14, "/V": "/cash", "/Kids": []}))
+    for i, way in enumerate(("cash", "card", "upi")):
+        one = widget(first, (240 + 30 * i, 510, 254 + 30 * i, 524), Parent=paid, AS=f"/{way}" if not i else "/Off", MK={"/BC": [0.0], "/CA": "l"}, DA=signs,
+                     AP={"/N": {f"/{way}": stream("0 0 1 rg 4 4 6 6 re f", 14, 14), "/Off": stream("", 14, 14)}})
+        paid.get_object()["/Kids"].append(one)
+    roots.append(paid)
+    field("state", (200, 480, 300, 502), FT="/Ch", label="राज्य", flags=1 << 17, DA=look, Opt=[["BR", "Bihar"], ["DL", "दिल्ली"], ["KL", "Kerala"]])
+    field("town", (310, 480, 400, 502), FT="/Ch", label="शहर", flags=1 << 17 | 1 << 18, DA=look, Opt=["Patna", "Kochi"])
+    field("tongues", (200, 410, 300, 472), FT="/Ch", label="भाषाएँ", flags=1 << 21, DA=look, Opt=["Hindi", "English", "Tamil"], V=["Hindi"], I=[0])
+    twice = writer._add_object(value({"/T": "twice", "/FT": "/Tx", "/DA": look, "/Kids": []}))
+    for left in 310, 410:
+        twice.get_object()["/Kids"].append(widget(first, (left, 450, left + 90, 472), Parent=twice))
+    roots.append(twice)
+    field("signature", (200, 340, 400, 390), FT="/Sig", label="साइन")
+    field("again", (420, 350, 500, 380), FT="/Btn", flags=1 << 16, MK={"/CA": "Reset", "/BG": [0.8]}, DA=look, A={"/S": "/ResetForm"})
+    text("remark", (300, 200, 340, 500), page=second, label="टिप्पणी", MK={"/R": 90})
+    font = {name: writer._add_object(value({"/Type": "/Font", "/Subtype": "/Type1", "/BaseFont": base})) for name, base in (("/Helv", "/Helvetica"), ("/ZaDb", "/ZapfDingbats"))}
+    writer._root_object[NameObject("/AcroForm")] = value({"/Fields": roots, "/CO": counting, "/DA": look, "/DR": {"/Font": font}})
+    writer.write(path)
+
+
 def marked_pdf(source, path):
     """Two pages of pages.pdf with all kinds of marks as other programs make them, the second one lying on its side. Not every answer has its dates."""
     from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import ArrayObject, BooleanObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
+    from pypdf.generic import ArrayObject, DecodedStreamObject, NameObject, NumberObject
     writer = PdfWriter()
     for page in PdfReader(source).pages[1:4:2]:
         page.pop("/Annots", None)
         writer.add_page(page)
     first, second = writer.pages
     second[NameObject("/Rotate")] = NumberObject(90)
-
-    def value(thing):
-        if isinstance(thing, dict):
-            return DictionaryObject({NameObject(key): value(one) for key, one in thing.items()})
-        if isinstance(thing, (list, tuple)):
-            return ArrayObject(value(one) for one in thing)
-        if isinstance(thing, float):
-            return FloatObject(thing)
-        if isinstance(thing, bool):
-            return BooleanObject(thing)
-        if type(thing) is int:
-            return NumberObject(thing)
-        if type(thing) is str:
-            return NameObject(thing) if thing.startswith("/") else TextStringObject(thing)
-        return thing
 
     def stream(content, box, **more):
         one = DecodedStreamObject()
@@ -1007,6 +1097,7 @@ if __name__ == "__main__":
     folder = Path(sys.argv[1])
     pdfs(folder / "pages.pdf", folder / "locked.pdf", folder / "guarded.pdf")
     marked_pdf(folder / "pages.pdf", folder / "marked.pdf")
+    form_pdf(folder / "form.pdf")
     word(folder / "sample.docx")
     sheet(folder / "sample.xlsx")
     slides(folder / "sample.pptx")

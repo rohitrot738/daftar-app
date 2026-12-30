@@ -41,11 +41,13 @@ export function createDocument(show, converter) {
     },
     converter: {
       isHeavy: () => false,
-      toEditor: async (bytes) => ({ bin: pack({ base: 'file-1.pdf', password: '', pages: 0, marks: 0, changes: null }), media: { 'file-1.pdf': bytes }, parts: [] }),
+      toEditor: async (bytes) => ({ bin: pack({ base: 'file-1.pdf', password: '', pages: 0, marks: 0, texts: {}, changes: null }), media: { 'file-1.pdf': bytes }, parts: [] }),
       /** The new file. Something that cannot be put into it is left out without a word, so it is looked into. */
       async fromEditor(bin, media) {
         const what = unpack(bin), bytes = await merge(media[what.base], what), found = pdf.look(bytes, what.password);
-        if (found?.pages !== what.pages || found.marks !== what.marks) throw new ConvertError('failed', `the file has ${JSON.stringify(found)}, not ${what.pages} pages and ${what.marks} marks`);
+        if (found?.pages !== what.pages || found.marks !== what.marks) throw new ConvertError('failed', `the file has ${found?.pages} pages and ${found?.marks} marks, not ${what.pages} and ${what.marks}`);
+        const lost = Object.entries(what.texts ?? {}).filter(([name, text]) => (found.texts[name] ?? '') !== text).length;
+        if (lost) throw new ConvertError('failed', `${lost} fields of the form do not have what was written into them`);
         return bytes;
       },
     },

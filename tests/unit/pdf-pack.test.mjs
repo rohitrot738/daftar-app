@@ -6,7 +6,7 @@ import { pack, unpack } from '../../web/js/pdf/pack.js';
 const bytes = (...list) => Uint8Array.from(list), text = (words) => new TextEncoder().encode(words);
 
 test('a backup of a PDF gives back what went into it, also with line breaks and words in Hindi', () => {
-  const what = { base: 'file-1.pdf', password: 'राज़\n"1"', pages: 6, marks: 3, changes: bytes(37, 10, 0, 255, 10) };
+  const what = { base: 'file-1.pdf', password: 'राज़\n"1"', pages: 6, marks: 3, texts: { 'पता': 'पटना\nबिहार' }, changes: bytes(37, 10, 0, 255, 10) };
   assert.deepEqual(unpack(pack(what)), what);
   assert.deepEqual(unpack(pack({ ...what, changes: null })), { ...what, changes: null });
 });
@@ -55,5 +55,17 @@ test('a signature is known', async () => {
     const { engine, converter } = start(), { bin, media } = await converter.toEditor(text(words));
     await engine.open(bin, media);
     assert.equal(engine.isSigned(), isSigned);
+  }
+});
+
+test('a file whose form does not have what was written into it is not taken', async () => {
+  const counts = { pages: 1, marks: 0, texts: { name: 'Asha', pin: '' } };
+  for (const [texts, isTaken] of [[{ name: 'Asha', other: 'x' }, true], [{ name: 'Ash' }, false], [{}, false]]) {
+    const { engine, converter, now } = start({ counts, found: { pages: 1, marks: 0, texts } }), { bin, media } = await converter.toEditor(text('%PDF'));
+    await engine.open(bin, media);
+    now.changes = bytes(1);
+    const made = converter.fromEditor(engine.bytes(), await engine.media());
+    if (isTaken) assert.ok(await made);
+    else await assert.rejects(made, { name: 'ConvertError' });
   }
 });
