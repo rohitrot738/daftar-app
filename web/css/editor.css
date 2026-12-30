@@ -323,3 +323,17 @@ button.part:active { background: var(--rule); }
 .sorter .slide.lifted img { box-shadow: 0 6px 16px #17233f66; }
 .sorter .slide:is(.before, .behind)::after { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 4px; border-radius: 2px; background: var(--ink); }
 .sorter .slide.behind::after { left: auto; right: -8px; }
+/* The pages of a PDF: more of them side by side, high or wide, and those that are chosen have a sign. */
+.sheet.whole > div > .hint { margin: 8px 20px 0; }
+.sheet .sorter-head .tool { flex: none; }
+.sorter.sheets { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.sheets .paper { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.sheets canvas { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; background: #fff; outline: 1px solid var(--rule); }
+.sheets .slide[aria-pressed=true] { color: var(--ink); font-weight: 600; }
+.sheets .slide[aria-pressed=true] canvas { outline: 3px solid var(--fold); }
+.sheets .sign { position: absolute; top: 0; right: 0; display: none; width: 28px; height: 28px; padding: 3px; border-radius: 50%; background: var(--ink); color: var(--paper); }
+.sheets .sign svg { width: 22px; height: 22px; }
+.sheets .slide[aria-pressed=true] .sign { display: block; }
+.sheets .lifted canvas { box-shadow: 0 6px 16px #17233f66; }
+.sheets .along { opacity: .4; }
+[data-night] .sheets canvas { filter: invert(1) hue-rotate(180deg); }

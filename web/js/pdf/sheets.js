@@ -49,11 +49,11 @@ export function openAbout(pdf, { name, size }) {
 
 export function openContents(pdf) {
   const contents = pdf.contents(), top = Math.min(...contents.map(({ level }) => level));
-  const close = openSheet(t('pdf.contents'), heading(t('pdf.contents')), make('div', { className: 'choices contents' }, ...contents.map(({ description, level, page }, i) => {
+  const close = openSheet(t('pdf.contents'), heading(t('pdf.contents')), make('div', { className: 'choices contents' }, ...contents.map(({ description, level, page, index }) => {
     const row = make('button', {
       onclick() {
         close();
-        pdf.goToContent(i);
+        pdf.goToContent(index);
       },
     }, make('span', { textContent: description }), make('small', { textContent: page >= 0 ? String(page + 1) : '' }));
     row.style.paddingLeft = `${20 + 18 * Math.min(level - top, 6)}px`;

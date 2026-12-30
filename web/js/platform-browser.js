@@ -49,7 +49,7 @@ export async function addFile({ name, bytes, writable = true, full = false, pass
   return info(file);
 }
 
-const ACCEPTED = { image: 'image/*', video: 'video/*', sound: 'audio/*' };
+const ACCEPTED = { image: 'image/*', video: 'video/*', sound: 'audio/*', pdf: 'application/pdf' };
 /** @returns {Promise<File[]>} none when the person went back */
 function chooseFiles(kind, multiple) {
   return new Promise((resolve) => {
