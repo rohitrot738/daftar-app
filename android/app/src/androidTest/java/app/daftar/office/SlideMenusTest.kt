@@ -89,7 +89,7 @@ class SlideMenusTest {
         val (x, y) = middleOf(".sorter [data-slide=\"2\"]")
         val (toX, toY) = middleOf(".sorter [data-slide=\"0\"]")
         phone.carry(x, y, toX - 40, toY)
-        phone.untilDone("the slide is at its new place") { phone.js("window.Daftar.slides(window.Asc.editor)[0].title") == "तीसरी" }
+        phone.untilDone("the slide is at its new place") { phone.js("window.Daftar.outline(window.Asc.editor)[0]") == "तीसरी" }
         phone.picture("a slide has been carried to the front")
         phone.shell("input keyevent BACK")
         phone.untilDone("the small slides are away") { phone.js("document.querySelector('.sorter') === null") }

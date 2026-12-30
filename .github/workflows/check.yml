@@ -1,5 +1,5 @@
 name: Check
-run-name: "probe 8618b27 phone=ProbeTest"
+run-name: "probe-pdf 06cdea3 phone=ProbePdfTest"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "probe"
-      phone: "ProbeTest"
+      version: "probe-pdf"
+      phone: "ProbePdfTest"
