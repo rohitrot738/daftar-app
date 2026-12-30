@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.3 7cbc556 phone=KeepWorkTest PdfTest android=35"
+run-name: "v0.6.4 3a89977 only=pdf pdf-view pdf-marks pdf-forms pdf-edit pdf-speed"
 on:
   push:
     branches: [checks]
@@ -9,6 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.3"
-      phone: "KeepWorkTest PdfTest"
-      android: "35"
+      version: "v0.6.4"
+      only: "pdf pdf-view pdf-marks pdf-forms pdf-edit pdf-speed"

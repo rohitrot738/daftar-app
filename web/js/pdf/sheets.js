@@ -61,11 +61,11 @@ export function openContents(pdf) {
   })));
 }
 
-const KINDS = { highlight: () => icon('highlight'), underline: () => icon('underline'), squiggly: () => icon('underline'), strikeout: () => icon('strikethrough'), ink: () => icon('ballpen'), note: () => icon('message-plus'), other: () => icon('pencil') };
+const KINDS = { highlight: () => icon('highlight'), underline: () => icon('underline'), squiggly: () => icon('underline'), strikeout: () => icon('strikethrough'), ink: () => icon('ballpen'), note: () => icon('message-plus'), text: () => icon('cursor-text'), other: () => icon('pencil') };
 
 /** All marks in the order of the pages. @param {(id: string) => void} goTo */
 export function openMarks(pdf, goTo) {
-  const close = openSheet(t('pdf.marks'), heading(t('pdf.marks')), make('div', { className: 'choices contents marks' }, ...pdf.marks().map(({ id, kind, color, page, said }) => {
+  const close = openSheet(t('pdf.marks'), heading(t('pdf.marks')), make('div', { className: 'choices contents marks' }, ...pdf.marks().map(({ id, kind, color, page, said, text }) => {
     const dot = make('span', { className: 'dot' });
     dot.style.background = `#${color}`;
     return make('button', {
@@ -73,7 +73,7 @@ export function openMarks(pdf, goTo) {
         close();
         goTo(id);
       },
-    }, dot, KINDS[kind](), make('span', { textContent: said[0]?.text || t(`mark.${kind}`) }), make('small', { textContent: String(page + 1) }));
+    }, dot, KINDS[kind](), make('span', { textContent: text || said[0]?.text || t(`mark.${kind}`) }), make('small', { textContent: String(page + 1) }));
   })));
 }
 

@@ -261,6 +261,10 @@
 	function readText(viewer, until) {
 		const file = viewer.file, end = Date.now() + READING;
 		const left = file.pages.filter(function (page) { return null === page.text && undefined !== page.originIndex; });
+		if (left.length && Daftar["readPdfBeside"](viewer)) { // pdf-paint.js puts it into the pages
+			setTimeout(function () { readText(viewer, until); }, 30);
+			return;
+		}
 		let read = 0;
 		for (let i = 0; i < left.length && Date.now() < end; ++i) {
 			left[i].text = file.getText(left[i].originIndex);

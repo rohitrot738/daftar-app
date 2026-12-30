@@ -7,7 +7,7 @@
 	const TYPES = AscPDF.ANNOTATIONS_TYPES;
 	const KINDS = [
 		["highlight", TYPES.Highlight], ["underline", TYPES.Underline], ["strikeout", TYPES.Strikeout], ["squiggly", TYPES.Squiggly],
-		["ink", TYPES.Ink], ["note", TYPES.Text]
+		["ink", TYPES.Ink], ["note", TYPES.Text], ["text", TYPES.FreeText]
 	];
 	const NOTE = 21, NEAR = 16; // px: so large is the sign of a note at any zoom, and so far from a mark a finger still means it
 	const LEAST = 0.01; // points: the engine cannot place a stroke without any width or height
@@ -28,6 +28,7 @@
 		viewer.openAnnots = function () {
 			open.apply(this, arguments);
 			known = numbersIn(this.getPDFDoc());
+			this.getPDFDoc().widgets.forEach(function (field) { field._wasChanged = false; }); // the engine takes some for changed that nobody has touched
 			before = amountIn(this.getPDFDoc());
 		};
 	};
@@ -46,6 +47,7 @@
 	// ---- the way into the file ----
 
 	/** Does something that can be undone at once. */
+	Daftar["actInPdf"] = act;
 	function act(api, fn) {
 		const doc = api.DocumentRenderer.getPDFDoc();
 		return unlocked(function () { return doc.DoAction(function () { return fn(doc); }, AscDFH.historydescription_Pdf_AddHighlightAnnot, doc); });
@@ -110,13 +112,19 @@
 		}
 	};
 
-	/** How many pages and marks the file has with these changes, as lookIntoPdf() counts them. @returns {{pages: number, marks: number}} */
+	/**
+	 * What the file has with these changes, for lookIntoPdf() to find it there.
+	 * @returns {{pages: number, marks: number, texts: Object<string, string>}} how many pages and marks. texts: what was written into the fields of a form, by their names
+	 */
 	Daftar["pdfCounts"] = function (api) {
 		const viewer = api.DocumentRenderer;
-		return {"pages": viewer.file.pages.length, "marks": viewer.file.nativeFile["getAnnotationsInfo"]().length + amountIn(viewer.getPDFDoc()) - before};
+		return {
+			"pages": viewer.file.pages.length, "marks": viewer.file.nativeFile["getAnnotationsInfo"]().length + amountIn(viewer.getPDFDoc()) - before,
+			"texts": Daftar["textsWritten"](api)
+		};
 	};
 
-	/** What is in a finished file. @returns {{pages: number, marks: number}|null} null: it does not open */
+	/** What is in a finished file. @returns {{pages: number, marks: number, texts: Object<string, string>}|null} null: it does not open */
 	Daftar["lookIntoPdf"] = function (bytes, password) {
 		const viewer = window["AscViewer"], shown = window["drawingFile"];
 		let file;
@@ -124,7 +132,9 @@
 			file = viewer.createFile(bytes);
 			if (file && file.isNeedPassword())
 				viewer.setFilePassword(file, password);
-			return file && file.isValid() ? {"pages": file.pages.length, "marks": file.nativeFile["getAnnotationsInfo"]().length} : null;
+			return file && file.isValid() ? {
+				"pages": file.pages.length, "marks": file.nativeFile["getAnnotationsInfo"]().length, "texts": Daftar["textsInPdf"](file.nativeFile["getInteractiveFormsInfo"]())
+			} : null;
 		} finally {
 			if (file)
 				file.close();
@@ -155,6 +165,7 @@
 	const kindOf = (mark) => (KINDS.find(function (kind) { return kind[1] === mark.GetType(); }) || ["other"])[0];
 	const isMark = (mark) => !mark.IsLink() && !mark.IsHidden();
 	const isNote = (mark) => TYPES.Text === mark.GetType();
+	const isWritten = (mark) => TYPES.FreeText === mark.GetType();
 	const find = (api, id) => api.DocumentRenderer.getPDFDoc().annots.find(function (mark) { return id === mark.GetId(); });
 
 	const inHex = (part) => Math.round(part).toString(16).padStart(2, "0").toUpperCase();
@@ -169,12 +180,13 @@
 
 	const textOf = (mark) => { const text = mark.GetContents(); return "string" === typeof text ? text : ""; };
 	const saidIn = (mark) => ({"by": mark.GetAuthor() || "", "time": Number(mark.GetModDate()) || 0, "text": textOf(mark)});
-	const wholeOf = (mark) => (textOf(mark) ? [mark] : []).concat(mark.GetReplies()); // the comment and its answers
+	const wholeOf = (mark) => (textOf(mark) && !isWritten(mark) ? [mark] : []).concat(mark.GetReplies()); // the comment and its answers. What is written on the page is none
 
 	/**
 	 * In the order of the pages, without links.
 	 * @returns {{id: string, page: number, kind: string, color: string, opacity: number, width: number, by: string, time: number, said: {by: string, time: number, text: string}[]}[]}
-	 *   page counts from 0. kind: "highlight", "underline", "strikeout", "squiggly", "ink", "note", or "other". said: the comment on it and the answers
+	 *   page counts from 0. kind: "highlight", "underline", "strikeout", "squiggly", "ink", "note", "text" or "other". said: the comment on it and the answers.
+	 *   What is written on a page has also {text: string, size: number, isPlain: boolean}, see textOfPdfMark()
 	 */
 	Daftar["marksInPdf"] = function (api) {
 		const places = new Map();
@@ -182,10 +194,10 @@
 		marks.forEach(function (mark) { places.set(mark, boxOf(mark)); });
 		marks.sort(function (one, other) { return one.GetPage() - other.GetPage() || places.get(one)[1] - places.get(other)[1]; });
 		return marks.map(function (mark) {
-			return {
+			return Object.assign({
 				"id": mark.GetId(), "page": mark.GetPage(), "kind": kindOf(mark), "color": colorOf(mark), "opacity": mark.GetOpacity(), "width": undefined === mark.GetBorderWidth() ? 1 : mark.GetBorderWidth(),
 				"by": mark.GetAuthor() || "", "time": Number(mark.GetModDate()) || 0, "said": wholeOf(mark).map(saidIn)
-			};
+			}, isWritten(mark) ? Daftar["textOfPdfMark"](mark) : null);
 		});
 	};
 
@@ -264,35 +276,49 @@
 		return undefined === page && (left !== across || top !== down) ? null : {"page": at.index, "x": left, "y": top, "scale": scaleOf(viewer, at.index)};
 	};
 
-	/** Where a mark is seen. @returns {{left: number, top: number, right: number, bottom: number}|null} px from the upper left corner of the viewer */
-	function seenAt(api, id) {
-		const viewer = api.DocumentRenderer, mark = find(api, id);
-		if (!mark)
-			return null;
-		const page = mark.GetPage(), matrix = matrixOf(viewer, page), box = boxOf(mark, scaleOf(viewer, page));
-		const corners = [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]];
+	/**
+	 * Where a part of a page is seen.
+	 * @param {number[]} box  [left, top, right, bottom] in points
+	 * @returns {{left: number, top: number, right: number, bottom: number}} px from the upper left corner of the viewer
+	 */
+	function seenBox(api, page, box) {
+		const matrix = matrixOf(api.DocumentRenderer, page), corners = [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]];
 		const seen = boxAround(
 			corners.map(function (corner) { return matrix.TransformPointX(corner[0], corner[1]); }),
 			corners.map(function (corner) { return matrix.TransformPointY(corner[0], corner[1]); })
 		);
 		return {"left": seen[0], "top": seen[1], "right": seen[2], "bottom": seen[3]};
 	}
-	Daftar["markSeenInPdf"] = seenAt;
+	Daftar["boxSeenInPdf"] = seenBox;
+	Daftar["pageSeenInPdf"] = function (api, page) {
+		const size = api.DocumentRenderer.file.pages[page];
+		return seenBox(api, page, [0, 0, size.W, size.H]);
+	};
 
-	/** Scrolls until a mark is in the upper part of the screen. */
-	Daftar["goToPdfMark"] = function (api, id) {
+	/** Scrolls until it is in the upper part of the screen. find: tells where it is seen, or null */
+	Daftar["goToInPdf"] = goTo;
+	function goTo(api, find) {
 		const viewer = api.DocumentRenderer;
 		viewer.paint(function () {
-			const seen = seenAt(api, id);
+			const seen = find();
 			if (!seen)
 				return;
 			const aside = seen["left"] < 0 || seen["left"] > viewer.width - NOTE ? seen["left"] - viewer.width / 4 : 0;
 			viewer.scrollToXY(Math.max(0, viewer.scrollY + seen["top"] - viewer.height / 4), Math.max(0, viewer.scrollX + aside));
 		});
-	};
+	}
+
+	/** Where a mark is seen, as seenBox() tells it. null: there is none */
+	function seenAt(api, id) {
+		const mark = find(api, id);
+		return mark ? seenBox(api, mark.GetPage(), boxOf(mark, scaleOf(api.DocumentRenderer, mark.GetPage()))) : null;
+	}
+	Daftar["markSeenInPdf"] = seenAt;
+	Daftar["goToPdfMark"] = function (api, id) { goTo(api, function () { return seenAt(api, id); }); };
 
 	// ---- making and changing them ----
 
+	Daftar["addToPdf"] = add;
 	function add(doc, type, page, box, by) {
 		const now = Date.now();
 		const mark = doc.AddAnnotByProps({rect: box, page: page, name: AscCommon.CreateGUID(), type: type, creationDate: now, modDate: now, hidden: false});
@@ -412,7 +438,7 @@
 		});
 	};
 	function say(doc, mark, text, by) {
-		const isOfOthers = textOf(mark) || (mark.GetAuthor() && mark.GetAuthor() !== by); // a mark keeps its author, so what somebody else says is an answer
+		const isOfOthers = textOf(mark) || isWritten(mark) || (mark.GetAuthor() && mark.GetAuthor() !== by); // a mark keeps its author, so what somebody else says is an answer
 		const one = isOfOthers ? answerTo(doc, mark) : mark;
 		one.SetAuthor(by);
 		one.SetModDate(Date.now());
@@ -439,7 +465,8 @@
 		const mark = find(api, id);
 		act(api, function () { // RemoveComment() of the engine makes new answers when it is undone, and what was done to the old ones before stays
 			mark.GetReplies().slice().reverse().forEach(function (answer) { removeAnswer(mark, answer); });
-			mark.SetContents(undefined);
+			if (!isWritten(mark))
+				mark.SetContents(undefined);
 		});
 	};
 
