@@ -245,7 +245,7 @@ button.part:active { background: var(--rule); }
 .sorter .slide[aria-current=true] { color: var(--ink); font-weight: 600; }
 .sorter .slide[aria-current=true] img { outline: 3px solid var(--fold); }
 .sorter .slide.hidden img { opacity: .4; }
-.sorter .slide.lifted { z-index: 1; pointer-events: none; }
+.sorter .slide.lifted { z-index: 1; } /* It still takes the finger: else Android soon finds the list below it, chooses text there, and the finger is gone. */
 .sorter .slide.lifted img { box-shadow: 0 6px 16px #17233f66; }
 .sorter .slide:is(.before, .behind)::after { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 4px; border-radius: 2px; background: var(--ink); }
 .sorter .slide.behind::after { left: auto; right: -8px; }
