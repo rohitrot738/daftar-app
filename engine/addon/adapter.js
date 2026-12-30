@@ -47,6 +47,11 @@
 
 	const EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/bmp": "bmp", "image/webp": "webp", "image/svg+xml": "svg"};
 
+	// A picture may stand for a file inside the file, see web/js/converter/embedded.js: image3.png for image3.bin.
+	const FILE = "#file"; // after the address of the picture: the file, among what is copied
+	const files = {}; // address → Blob, for pictures that come with their file from elsewhere
+	const fileOf = (name) => name.replace(/(\.\w*)?$/, ".bin");
+
 	function register(name, blob) {
 		const url = window.URL.createObjectURL(blob);
 		const urls = {};
@@ -128,12 +133,30 @@
 				return {path: path, url: address};
 			if (!added[address])
 				added[address] = (brought[address] ? Promise.resolve(brought[address]) : read(address)).then(check)
-					.then(function (checked) { return add(checked.blob); });
+					.then(function (checked) {
+						const picture = add(checked.blob), file = brought[address + FILE] || files[address];
+						if (file)
+							register(fileOf(picture.path.slice("media/".length)), file);
+						return picture;
+					});
 			return added[address].then(null, function () {
 				delete added[address];
 				return read(NOTHING).then(add);
 			});
 		})).then(callback);
+	};
+
+	// An embedded file stays with its object when somebody gives that another picture.
+	const {setBlipFill} = AscFormat.CImageShape.prototype;
+	AscFormat.CImageShape.prototype.setBlipFill = function (fill) {
+		const pictures = [this.blipFill, fill].map(function (one) {
+			const id = one && one.RasterImageId;
+			return id ? (AscCommon.g_oDocumentUrls.getImageLocal(id) || id).replace(/^media\//, "") : "";
+		});
+		setBlipFill.apply(this, arguments);
+		const file = AscDFH.historyitem_type_OleObject === this.getObjectType() && pictures[0] && media[fileOf(pictures[0])];
+		if (file && pictures[1] && !media[fileOf(pictures[1])])
+			register(fileOf(pictures[1]), file);
 	};
 
 	// ---- clipboard ----
@@ -143,8 +166,11 @@
 	AscCommon.g_oDocumentUrls.getImageUrl = function (name) {
 		const url = getImageUrl.call(this, name);
 		const own = url ? name : this.getImageLocal(name); // what was cut and pasted here goes by its address
-		if (asked && media[own])
+		if (asked && media[own]) {
 			asked[url || name] = media[own];
+			if (media[fileOf(own)])
+				asked[(url || name) + FILE] = media[fileOf(own)];
+		}
 		return url;
 	};
 
@@ -338,6 +364,12 @@
 		"getContent": getContent,
 		"getDocument": getDocument,
 		"getMedia": function () { return media; },
+		// Pictures of another file: its media, and the address of each here. What belongs to them comes along.
+		"keepFilesOf": function (others, addresses) {
+			for (const name in others)
+				if (others[fileOf(name)] && name !== fileOf(name))
+					files[addresses["media/" + name]] = others[fileOf(name)];
+		},
 		"isModified": function () { return AscCommon.History.Have_Changes(); },
 		"markSaved": function (api) {
 			AscCommon.History.Reset_SavedIndex(true);

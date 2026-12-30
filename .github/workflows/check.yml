@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.3 60a5f62 only=pdf-marks"
+run-name: "v0.6.0 aa16a83 only=embedded rare compare"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.3"
-      only: "pdf-marks"
+      version: "v0.6.0"
+      only: "embedded rare compare"

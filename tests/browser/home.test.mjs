@@ -172,6 +172,7 @@ test('the language switch changes every text, everywhere, and is remembered', as
   assert.ok((await hindi()).length > 5);
   await button('English').tap();
   await button('हिंदी').waitFor();
+  for (let i = 0; i < 30 && (await hindi()).length; i++) await phone.wait(100); // the lists are read again first
   assert.deepEqual(await hindi(), []);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
   await go('/');
