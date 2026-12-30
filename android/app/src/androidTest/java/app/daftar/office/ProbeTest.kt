@@ -11,7 +11,7 @@ class ProbeTest {
     private fun moves(row: Int, at: String, name: String): Boolean {
         val (y, about) = (phone.js("window.probePut($row, '$at')") as String).split("|", limit = 2)
         Thread.sleep(300)
-        val before = phone.js("window.probe.length = 0, document.querySelector('#menu .parts').scrollTop") as Number
+        val before = phone.js("(window.probe.length = 0, document.querySelector('#menu .parts').scrollTop)") as Number
         phone.drag(206.0, y.toDouble(), 0.0, -150.0)
         Thread.sleep(400)
         val after = phone.js("document.querySelector('#menu .parts').scrollTop") as Number
