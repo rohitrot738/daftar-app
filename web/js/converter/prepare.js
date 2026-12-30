@@ -9,8 +9,7 @@ const DOCUMENT = /^word\/document\d*\.xml$/, LINKS = /^word\/_rels\/document\d*\
 const LOOKS = /^word\/(styles|numbering)\.xml$/;
 const TEXT = /^word\/(document\d*|header\d*|footer\d*|footnotes|endnotes|comments|glossary\/document)\.xml$/, SHEET = /^xl\/worksheets\/[^/]*\.xml$/;
 const SLIDE = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides|diagrams)\/[^/]*\.xml$/, TO_SLIDE = 'ppaction://hlinksldjump';
-const CHART = /^(word|xl|ppt)\/charts\/chart[^/]*\.xml$/;
-const RARE = /<w:(customXml|ruby|fldSimple|ptab|commentReference|sdtContent>\s*<w:tc)\b|<w14:scene3d>|\st="d"|<(\w+:)?MapInfo\b|"ppaction:\/\/hlinksldjump"|<p:snd(Ac|Tgt)\b|<c:chartSpace\b/;
+const RARE = /<w:(customXml|ruby|fldSimple|ptab|commentReference|sdtContent>\s*<w:tc)\b|<w14:scene3d>|\st="d"|<(\w+:)?MapInfo\b|"ppaction:\/\/hlinksldjump"|<p:snd(Ac|Tgt)\b/;
 
 // The engine begins to read this part of a workbook at a wrong place: it loses all of it, or stops, and the workbook does not open.
 // What stands there comes back when the workbook is saved, see keep.js.
@@ -27,7 +26,6 @@ export function prepare(bytes) {
     if (SHEET.test(name)) return (xml) => withNumbers(xml, /\sdate1904="(1|true)"/.test(read(/^xl\/workbook\.xml$/)));
     if (LOOKS.test(name)) return withScenes;
     if (name === MAPS) return () => NO_MAPS;
-    if (CHART.test(name)) return (xml) => (!xml.includes('<c:dispBlanksAs') && /<AppVersion>\s*12\./.test(read(/^docProps\/app\.xml$/)) ? withGaps(xml) : xml);
     if (SLIDE.test(name)) return (xml) => withoutSounds(withPlaces(xml, name, read), /<p:snd(Ac|Tgt)\b/.test(xml) ? read(only(name.replace(/[^/]*$/, '_rels/$&.rels'))) : '');
     if (TEXT.test(name)) return (xml) => withComments(withTabs(controlsInCells(withLongFields(withScenes(withoutReadings(withoutTags(xml))))), name, read));
     return null;
@@ -120,11 +118,6 @@ function controlsInCells(xml) {
   }
   return changes.length ? controlsInCells(edit(xml, changes)) : xml; // again, for controls around controls
 }
-
-// ---- charts ----
-
-/** Office 2007 leaves out that the line of a chart has a gap where a value is missing. All later programs, and the engine, take it for 0 then. */
-const withGaps = (xml) => xml.replace(/<c:plotVisOnly\b[^>]*?(?:\/>|><\/c:plotVisOnly>)|(?=<\/c:chart>)/, '$&<c:dispBlanksAs val="gap"/>');
 
 // ---- paragraphs ----
 

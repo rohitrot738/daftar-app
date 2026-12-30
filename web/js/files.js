@@ -1,7 +1,10 @@
+export const PDF = 'application/pdf';
+
 export const TYPES = {
   word: { ext: 'docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
   cell: { ext: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
   slide: { ext: 'pptx', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
+  pdf: { ext: 'pdf', mime: PDF },
 };
 
 export function typeOfName(name) {
@@ -12,8 +15,6 @@ export function typeOfName(name) {
 export function baseName(name) {
   return name.replace(/\.[a-z]{3,4}$/i, '');
 }
-
-export const PDF = 'application/pdf';
 
 const clean = (name) => name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 

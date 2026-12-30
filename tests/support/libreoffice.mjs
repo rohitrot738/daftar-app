@@ -39,14 +39,13 @@ export function difference(before, after) {
 }
 
 const NUMBER = /(?<![\w#.])-?\d+(?:\.\d+)?(?=pt|deg|\b)/g;
-/** Whether two lines differ only in how lengths were rounded, by half a point at most, or an angle by a degree, or in full turns of it. */
+/** Whether two lines differ only in how lengths were rounded, by half a point at most, or in full turns of an angle. */
 function isNear(one, other) {
   if (one.replace(NUMBER, '') !== other.replace(NUMBER, '')) return false;
   const now = [...other.matchAll(NUMBER)];
-  if (now.length !== [...one.matchAll(NUMBER)].length) return false;
   return [...one.matchAll(NUMBER)].every(({ 0: number, index }, i) => {
     const by = Math.abs(number - now[i][0]), isLength = one.startsWith('pt', index + number.length), isAngle = /(rotate \(|angle=)$/.test(one.slice(0, index));
-    return by === 0 || (isLength && by <= 0.5) || (isAngle && Math.abs(by - 360 * Math.round(by / 360)) <= 1);
+    return by === 0 || (isLength && by <= 0.5) || (isAngle && by % 360 === 0);
   });
 }
 

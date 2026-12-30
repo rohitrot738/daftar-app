@@ -173,15 +173,3 @@ test('a link to a slide says which one it is: by the order of the slides and not
   assert.equal(xml('ppt/slides/slide2.xml'), `${link('rId1', 'hlinksldjump?slide=2')}${link('rId2', 'hlinksldjump?slide=1')}${link('', 'hlinkshowjump?jump=nextslide')}${link('rId3', 'hlinksldjump')}`);
   assert.equal(xml('ppt/slideLayouts/slideLayout1.xml'), link('rId1', 'hlinksldjump?slide=0'));
 });
-
-test('a chart of Office 2007 says that a missing value is a gap, as that program meant it', () => {
-  const chart = (inside) => `<c:chartSpace><c:chart><c:plotArea/>${inside}</c:chart></c:chartSpace>`, version = (number) => ({ 'docProps/app.xml': `<Properties><AppVersion>${number}</AppVersion></Properties>` });
-  for (const part of ['ppt/charts/chart3.xml', 'word/charts/chart1.xml', 'xl/charts/chart1.xml']) {
-    assert.equal(prepared(part, chart('<c:plotVisOnly val="1"/>'), version('12.0000')), chart('<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/>'));
-    assert.equal(prepared(part, chart(''), version('12.0000')), chart('<c:dispBlanksAs val="gap"/>'));
-  }
-  for (const [inside, number] of [['<c:plotVisOnly val="1"/>', '14.0000'], ['<c:dispBlanksAs val="span"/>', '12.0000']]) {
-    const bytes = file({ 'ppt/charts/chart1.xml': chart(inside), 'docProps/app.xml': version(number)['docProps/app.xml'] });
-    assert.equal(prepare(bytes), bytes);
-  }
-});
