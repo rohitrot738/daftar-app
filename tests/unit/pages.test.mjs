@@ -50,3 +50,8 @@ test('no script uses what came to browsers after the oldest one that the app run
   const later = /\b(Map|Object)\.groupBy\b|\bPromise\.(withResolvers|try)\b|\bArray\.fromAsync\b|\.(toSorted|toReversed|toSpliced|isWellFormed|toWellFormed|intersection|difference|union|isSubsetOf|isSupersetOf|isDisjointFrom|showPopover)\(|\bURL\.canParse\b|\bIterator\.from\b|\bRegExp\.escape\b/;
   assert.deepEqual(scripts.filter((path) => later.test(withoutComments(read(path)))), []);
 });
+
+test('no scrollbar that nobody sees keeps a finger for itself', () => {
+  // With scrollbar-width: none, Android's Chrome still has one of 3px there. A finger that begins on it moves nothing. ::-webkit-scrollbar takes it away.
+  assert.deepEqual(styles.filter((path) => /scrollbar-width/.test(withoutComments(read(path)))), []);
+});

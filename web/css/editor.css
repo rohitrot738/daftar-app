@@ -17,7 +17,7 @@ header .button { min-height: 48px; padding: 4px 16px; }
 /* What is in the chosen cell. While it is open: ✗ and ✓ beside it, and no tabs, for the keyboard needs the room. A formula may take cells of other sheets. */
 #formula-row, #tabs, #cancel, #done { display: none; flex: none; }
 #functions { flex: none; }
-#hint { flex: none; padding: 5px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--rule); color: var(--faded); font-size: 16px; line-height: 1.35; white-space: nowrap; }
+#hint { flex: none; padding: 5px 12px; overflow-x: auto; border-bottom: 1px solid var(--rule); color: var(--faded); font-size: 16px; line-height: 1.35; white-space: nowrap; }
 #hint b { color: var(--ink); }
 [data-type=cell] #formula-row { display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
 [data-type=cell][data-line=false]:not([data-editing=true]) #formula-row { display: none; }
@@ -28,7 +28,7 @@ header .button { min-height: 48px; padding: 4px 16px; }
 [data-editing=true] #formula::placeholder { color: transparent; }
 
 /* The sheets: tabs of paper that hang below the cells. */
-[data-type=cell]:is([data-formula=true], :not([data-editing=true])) #panel[hidden] + #tabs { display: flex; padding: 0 4px; overflow-x: auto; scrollbar-width: none; background: #e6eaee; }
+[data-type=cell]:is([data-formula=true], :not([data-editing=true])) #panel[hidden] + #tabs { display: flex; padding: 0 4px; overflow-x: auto; background: #e6eaee; }
 .tab { flex: none; display: flex; align-items: center; gap: 4px; min-width: 64px; min-height: 48px; padding: 0 16px; border: solid transparent; border-width: 0 0 4px; border-radius: 0 0 8px 8px / 0 0 12px 12px; background: none; white-space: nowrap; }
 .tab { border-bottom-color: var(--tab, transparent); }
 .tab[aria-selected=true] { background: var(--paper) padding-box; font-weight: 600; }
@@ -53,13 +53,16 @@ header .button { min-height: 48px; padding: 4px 16px; }
 .cell-words { position: absolute; right: 12px; bottom: 12px; left: 12px; max-height: 45%; overflow: hidden; padding: 8px 12px; border: 1px solid var(--faded); border-radius: 4px; background: #fffbe0; font-size: 16px; line-height: 1.4; white-space: pre-line; pointer-events: none; }
 .cell-words.above { top: 12px; bottom: auto; }
 .cell-words :is(b, span) { display: block; }
-.popup { position: absolute; display: flex; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; border-radius: 6px; background: var(--ink); color: var(--paper); }
+.popup { position: absolute; display: flex; max-width: calc(100% - 16px); overflow-x: auto; border-radius: 6px; background: var(--ink); color: var(--paper); }
 .popup button { flex: none; min-width: 48px; height: 48px; padding: 0 14px; border: 0; background: none; white-space: nowrap; }
 .popup button:active { background: #2b3a5e; }
 .popup button:focus-visible { outline-color: var(--paper); outline-offset: -5px; }
 
+/* What scrolls sideways shows no scrollbar. With scrollbar-width: none there would still be one that nobody sees, 3px high, and it keeps a finger for itself: neither the row nor the menu around it moves then. */
+:is(#hint, #tabs, .popup, .tools, [role=tablist])::-webkit-scrollbar { display: none; }
+
 /* The buttons: one row that scrolls sideways. The choices of a button are on a strip above it, and the button hangs on that strip like a tab. */
-.tools { --strip: #e6eaee; flex: none; display: flex; min-height: 53px; padding: 2px 4px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }
+.tools { --strip: #e6eaee; flex: none; display: flex; min-height: 53px; padding: 2px 4px; overflow-x: auto; border-top: 1px solid var(--rule); }
 #panel { background: var(--strip); }
 .tools[data-more=true] { /* before 120 Chrome knew it only by the longer name */
   -webkit-mask: linear-gradient(#000, #000) top / 100% 1px no-repeat, linear-gradient(90deg, #000 calc(100% - 40px), transparent);
@@ -85,7 +88,7 @@ header .button { min-height: 48px; padding: 4px 16px; }
 .head { flex: none; display: flex; align-items: flex-end; min-height: 50px; background: var(--cover); }
 .head .icon-button { flex: none; align-self: center; }
 .head h2 { flex: 1; align-self: center; min-width: 0; font-size: 20px; }
-.head [role=tablist] { flex: 1; display: flex; min-width: 0; padding: 0 4px; overflow-x: auto; scrollbar-width: none; }
+.head [role=tablist] { flex: 1; display: flex; min-width: 0; padding: 0 4px; overflow-x: auto; }
 .menu { flex: none; min-width: 48px; min-height: 48px; padding: 4px 14px; border: 0; border-radius: 8px 8px 0 0; background: none; font: 600 18px/1.2 var(--sign); white-space: nowrap; }
 .menu[aria-selected=true] { background: var(--paper); }
 .menu:focus-visible { outline-offset: -4px; }
