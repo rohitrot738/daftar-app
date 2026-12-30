@@ -90,7 +90,7 @@ export async function startNew(type) {
 /** Opens a file of the phone. */
 export async function openFile(type, id) {
   isAnother = true;
-  await page.goto(`/ui/editor/page/${type === 'pdf' ? 'pdf' : 'main'}/index.html?${new URLSearchParams({ type, file: id })}`);
+  await page.goto(`/ui/editor/page/main/index.html?${new URLSearchParams({ type, file: id })}`);
 }
 
 /** A button of the toolbar or of the panel above it, by its id in the code. */
@@ -138,6 +138,28 @@ export async function everyToolHasATest(elsewhere = []) {
 export async function openMenu(id) {
   if (!await page.locator('#menu').isVisible()) await tap('menu');
   await page.locator(`[data-menu="${id}"]`).tap();
+}
+/**
+ * Opens every menu, and every page that a part of it leads to. → how many pages
+ * @param {(menu: string) => void} [look] is called after each menu
+ */
+export async function lookAtMenus(look) {
+  const question = page.locator('dialog[open]').last();
+  let count = 0;
+  if (!await page.locator('#menu').isVisible()) await tap('menu');
+  for (const menu of await page.locator('[data-menu]').evaluateAll((all) => all.map((one) => one.dataset.menu))) {
+    await openMenu(menu);
+    const ids = await page.locator('#menu .parts [data-tool]').evaluateAll((all) => all.filter((one) => one.querySelector('use[href$="#chevron-right"]') && one.ariaDisabled !== 'true' && one.checkVisibility()).map((one) => one.dataset.tool));
+    for (const id of ['', ...ids]) {
+      if (id) await inMenu(id).first().tap();
+      await phone.wait(60);
+      if (await question.isVisible()) assert.fail(`menu "${menu}", ${id || 'opened'}: ${await question.innerText()}`);
+      if (id) count++;
+      if (!await page.locator(`[data-menu="${menu}"]`).isVisible()) await back();
+    }
+    await look?.(menu);
+  }
+  return count;
 }
 /** Something in the open menu. The same button can be in the row below, too. */
 export const inMenu = (id) => page.locator(`#menu [data-tool="${id}"]`);

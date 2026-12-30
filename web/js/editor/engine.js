@@ -4,8 +4,8 @@ import { MEDIA_TYPES } from '../converter/media-types.js';
 import { ConvertError } from '../converter/error.js';
 import { TYPES } from '../files.js';
 import { engineTexts, getLanguage } from '../strings.js';
-import { ROOT, load } from './load.js';
 
+const ROOT = new URL('../../', import.meta.url).pathname;
 const MIME = { ...MEDIA_TYPES, png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' };
 const ENGLISH_INDIA = 16393; // the day first in a date, and lakhs
 const LIST_COLOURS = { 'background-toolbar': '#e6eaee', 'border-toolbar': '#eeeeee', 'border-preview-select': '#17233f', 'text-normal': '#17233f' }; // --ink and the panel's
@@ -698,7 +698,7 @@ export async function createEngine({ type, holder, formulaInput }) {
     /** type: one of c_oAscSlideSZType. isWhole: all of the old slide gets room on the new one. Else it may stand out on two sides. */
     setSlideSize: ({ width, height, type, isWhole }) => Daftar.setSlideSize(api, width, height, type, isWhole),
     /** What is behind the open slide: {fill, isOwn, hasShapes}, see engine/addon/slide-look.js. */
-    background: () => Daftar.background(api),
+    background: () => (Daftar.slides(api).length ? Daftar.background(api) : { fill: null, isOwn: false, hasShapes: true }),
     /** The room around the paragraphs that have none of their own: {before, after} in points, line in heights of a line or null. */
     usualSpacing: () => Daftar.usualSpacing(api),
     setUsualSpacing: (spacing) => Daftar.setUsualSpacing(api, spacing),
@@ -1030,4 +1030,27 @@ export async function createEngine({ type, holder, formulaInput }) {
 function initialsOf(name) {
   const letters = new Intl.Segmenter('hi');
   return name.split(/\s+/).filter(Boolean).map((word) => [...letters.segment(word)][0].segment).reduce((all, one) => (all.length + one.length > 9 ? all : all + one), '');
+}
+
+async function load(type) {
+  window.AscNotLoadAllScript = true; // sdk-all.js comes from here, not from the engine itself
+  if (type === 'cell') {
+    for (const href of [`${ROOT}sdkjs/cell/css/main-mobile.css`, new URL('cell.css', import.meta.url).href]) {
+      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+    }
+  }
+  // The engine gets ready to run macros by making code from text. The page's policy forbids that, and so do we.
+  const { Function } = window;
+  window.Function = new Proxy(Function, { construct: () => () => { throw new Error('macros are switched off'); } });
+  const files = ['sdkjs/vendor/polyfill.js', 'sdkjs/vendor/jquery.min.js', 'sdkjs/vendor/xregexp-all-min.js', 'fonts/AllFonts.js',
+    `sdkjs/${type}/sdk-all-min.js`, `sdkjs/${type}/sdk-all.js`];
+  await Promise.all(files.map((file) => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = ROOT + file;
+    script.async = false; // fetched together, run in this order
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`${file} is missing`));
+    document.head.append(script);
+  })));
+  window.Function = Function;
 }
