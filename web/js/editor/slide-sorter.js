@@ -46,7 +46,7 @@ export function openSorter(engine) {
 
   let down = null; // {slide, x, y, timer} the finger on a slide
   let isCarried = false; // the last finger has carried a slide: its end is no tap
-  let lifted = null; // {slide, home, scrolled, x, y, before, frame} the slide that it carries. before: the place where it goes, or null
+  let lifted = null; // {slide, x, y, before, frame} the slide that it carries. before: the place where it goes, or null
 
   function mark(target, isBehind) {
     list.querySelectorAll('.before, .behind').forEach((one) => one.classList.remove('before', 'behind'));
@@ -54,7 +54,7 @@ export function openSorter(engine) {
   }
   function lift() {
     const { slide, x, y } = down;
-    lifted = { slide, home: slide.getBoundingClientRect(), scrolled: list.scrollTop, x, y, startX: x, startY: y, before: null };
+    lifted = { slide, x, y, startX: x, startY: y + list.scrollTop, before: null };
     slide.classList.add('lifted');
     isCarried = true;
     lifted.frame = requestAnimationFrame(follow);
@@ -65,22 +65,18 @@ export function openSorter(engine) {
     const { top, bottom } = list.getBoundingClientRect(), { slide, x, y } = lifted;
     if (y < top + EDGE) list.scrollTop -= SPEED;
     if (y > bottom - EDGE) list.scrollTop += SPEED;
-    slide.style.transform = `translate(${x - lifted.startX}px, ${y + list.scrollTop - lifted.scrolled - lifted.startY}px) scale(1.05)`;
+    slide.style.transform = `translate(${x - lifted.startX}px, ${y + list.scrollTop - lifted.startY}px) scale(1.05)`;
     aim();
     lifted.frame = requestAnimationFrame(follow);
   }
-  /** The place that is nearest to the finger now: it may be let go between two slides, or after the last one. At its own place the slide stays. */
+  /** The place that is below the finger now. */
   function aim() {
-    const { slide, home, scrolled, x, y } = lifted;
-    const farFrom = ({ left, right, top, bottom }, y) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
-    let target = null, least = farFrom(home, y + list.scrollTop - scrolled);
-    for (const one of list.querySelectorAll('.slide')) {
-      const far = one === slide ? Infinity : farFrom(one.getBoundingClientRect(), y);
-      if (far < least) [target, least] = [one, far];
+    const { slide, x, y } = lifted, target = document.elementsFromPoint(x, y).map((one) => one.closest('.sorter .slide')).find((one) => one && one !== slide);
+    if (target) {
+      const box = target.getBoundingClientRect(), isBehind = x > box.left + box.width / 2;
+      lifted.before = Number(target.dataset.slide) + (isBehind ? 1 : 0);
+      mark(target, isBehind);
     }
-    const { left, width } = (target ?? slide).getBoundingClientRect(), isBehind = x > left + width / 2;
-    lifted.before = target && Number(target.dataset.slide) + (isBehind ? 1 : 0);
-    mark(target, isBehind);
   }
   function drop(isWanted) {
     clearTimeout(down?.timer);
