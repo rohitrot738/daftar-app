@@ -171,7 +171,7 @@ jobs:
           npx playwright-core install --no-shell chromium
           sudo apt-get install -y -q poppler-utils # reads the PDFs that the app makes
           export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
-          [ -z "$OLD" ] || export CHROMIUM=$(tests/support/old-chromium.sh "$OLD" "$RUNNER_TEMP/old")
+          if [ -n "$OLD" ]; then CHROMIUM=$(tests/support/old-chromium.sh "$OLD" "$RUNNER_TEMP/old"); fi # not after "export", which would hide a fault
           if [ -n "$ONLY" ]; then
             files=(); for name in $ONLY; do files+=("tests/browser/$name.test.mjs"); done
             node --test "${files[@]}"

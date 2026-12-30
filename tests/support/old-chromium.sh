@@ -14,5 +14,5 @@ node -e "fs.writeFileSync('chromium', zlib.brotliDecompressSync(fs.readFileSync(
 # Without the graphics part, which these builds do not have, a page would get no frames.
 printf '#!/bin/sh\nexec "%s/chromium" --disable-gpu "$@"\n' "$PWD" > run
 chmod +x run
-./run --version >&2
+./run --no-sandbox --version >&2 # as the tests start it
 echo "$PWD/run"
