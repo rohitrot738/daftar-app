@@ -21,9 +21,8 @@ for (const [name, from] of [['AGPL-3.0', 'LICENSE'], ['fflate', 'web/js/vendor/f
 
 // The engine, without what only other programs, other languages of the web or later versions of this app use.
 run('engine/build.sh');
-const LEFT_OUT = /\/(common\/(Native|serviceworker)|slide\/themes|cell\/css\/main\.css)$|_ie\.js$|\/vendor\/(?!polyfill|jquery|xregexp)[^/]+$/;
-const PDF = /\/pdf(\/src(\/engine(\/(drawingfile\.js|drawingfile\.wasm|cmap\.bin))?)?)?$/; // they read the files. The rest is in the editor for documents.
-cpSync('build/engine/sdkjs', `${OUT}/sdkjs`, { recursive: true, filter: (source) => (source.includes('/sdkjs/pdf') ? PDF.test(source) : !LEFT_OUT.test(source)) });
+const LEFT_OUT = /\/(pdf|common\/(Native|serviceworker)|slide\/themes|cell\/css\/main\.css)$|_ie\.js$|\/vendor\/(?!polyfill|jquery|xregexp)[^/]+$/;
+cpSync('build/engine/sdkjs', `${OUT}/sdkjs`, { recursive: true, filter: (source) => !LEFT_OUT.test(source) });
 cpSync('build/engine/sdkjs/LICENSE.txt', `${OUT}/licenses/ONLYOFFICE.txt`);
 
 run('python3', 'fonts/make_fonts.py', 'fonts/src', 'build/fonts');
