@@ -14,7 +14,8 @@
 // come, go, or get another name or place. 'theme': all sheets look different. 'about': what the file says of itself. Without `needs` it is for a sheet that is not protected.
 //
 // With `needsAll` a part or a group of a menu speaks for all parts in it that say nothing themselves. With `within` it says when
-// all of them are of no use, like the parts about text where no text is chosen: a list of {isOff(now), hint}.
+// all of them are of no use, like the parts about text where no text is chosen: a list of {isOff(now), hint, isEmpty}. isEmpty: what
+// they are about is not even there, like the slide in a presentation without slides, so nothing about it is asked then.
 import { t } from '../strings.js';
 
 const ALLOWED = {
@@ -53,15 +54,29 @@ export function whyOff(tool, now) {
   return t(`locked.${now.lock ?? (what === 'book' || what === 'theme' ? what : 'sheet')}`);
 }
 
+// What a part tells about the thing it is for, and what it tells when there is none.
+const TELL = { value: undefined, isOn: false, note: '', unit: '', follows: undefined, piece: [], page: [], list: [] };
+
+function askOnlyWhereSomethingIs(within, part) {
+  const empty = within?.filter((one) => one.isEmpty) ?? [];
+  if (!empty.length) return part;
+  const careful = { ...part };
+  for (const key in TELL) {
+    const ask = part[key];
+    if (typeof ask === 'function') careful[key] = (now, ...more) => (empty.some((one) => one.isOff(now)) ? TELL[key] : ask(now, ...more));
+  }
+  return careful;
+}
+
 /** The parts of a menu, a page or a row of buttons with what stands over them all. */
 export function passOn({ needsAll, within }, parts) {
   if (!needsAll && !within) return parts;
   return parts.map((part) => {
     const all = { needsAll, within: within && [...within, ...part.within ?? []] }, forItsOwn = { needsAll: part.needsAll ?? needsAll, within: all.within ?? part.within };
-    return {
+    return askOnlyWhereSomethingIs(within, {
       ...part, ...(needsAll && !part.needs && !part.needsAll && { needsAll }), ...(within && { within: all.within }),
       ...(part.row && { row: passOn(forItsOwn, part.row) }), ...(part.choices && { choices: passOn(forItsOwn, part.choices) }), ...(part.piece && { piece: (now) => passOn(all, part.piece(now)) }),
       ...(part.more && { more: passOn(all, [part.more])[0] }),
-    };
+    });
   });
 }

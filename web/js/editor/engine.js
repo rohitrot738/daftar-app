@@ -698,7 +698,7 @@ export async function createEngine({ type, holder, formulaInput }) {
     /** type: one of c_oAscSlideSZType. isWhole: all of the old slide gets room on the new one. Else it may stand out on two sides. */
     setSlideSize: ({ width, height, type, isWhole }) => Daftar.setSlideSize(api, width, height, type, isWhole),
     /** What is behind the open slide: {fill, isOwn, hasShapes}, see engine/addon/slide-look.js. */
-    background: () => (Daftar.slides(api).length ? Daftar.background(api) : { fill: null, isOwn: false, hasShapes: true }),
+    background: () => Daftar.background(api),
     /** The room around the paragraphs that have none of their own: {before, after} in points, line in heights of a line or null. */
     usualSpacing: () => Daftar.usualSpacing(api),
     setUsualSpacing: (spacing) => Daftar.setUsualSpacing(api, spacing),
