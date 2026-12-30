@@ -79,7 +79,11 @@ async function save() {
   throw new Error('It is not saved after a minute.');
 }
 
-const words = (lines) => lines.flatMap((line) => [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].flatMap(([, text]) => text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ').split(/\s+/)).filter(Boolean));
+/** The words of each paragraph, whatever parts of it have a look of their own. */
+const words = (lines) => lines.flatMap((line) => [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, text]) => text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ')).join('').split(/\s+/)).filter(Boolean);
+/** Footers and numbers are for LibreOffice a matter of the page as long as they look as in the layout, and otherwise shapes. The time of a comment has fewer digits in the format. */
+const tidy = (lines) => lines.filter((line) => !/^\s*presentation:(footer|date-time)-decl/.test(line)).map((line) => line
+  .replace(/ (use-(footer|date-time|header)-name|display-(footer|page-number|date-time|header))=[^ >]*/g, '').replace(/(\d\d:\d\d:\d\d)\.\d+/g, '$1'));
 
 for (const name of names) test(name, async (t) => {
   const original = new Uint8Array(readFileSync(`${REAL_FILES}/${name}`));
@@ -97,7 +101,8 @@ for (const name of names) test(name, async (t) => {
   const slides = slidesOf(bytes), { xml } = slides.at(-1);
   assert.equal(slides.length, count + 1);
   for (const part of ['prst="ellipse"', '<p:timing', '<p:push', '<p:bg>']) assert.ok(xml.includes(part), `${part} is not on the new slide`);
-  const [before, after] = await look([original, bytes], 'pptx'), { gone, added } = difference(before, after);
+  const [found, after] = (await look([original, bytes], 'pptx')).map(tidy), before = count ? found : []; // a file without slides gets one by LibreOffice
+  const { gone, added } = difference(before, after);
   if (gone.length) t.diagnostic(`DIFFERENT: ${explain(gone, added).join('\n')}`);
   assert.deepEqual(difference(words(before), words(after)).gone, [], 'words are missing');
   assert.ok(added.some((line) => /ellipse/.test(line)), 'the ellipse is not there');
