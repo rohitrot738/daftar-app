@@ -1,0 +1,11 @@
+{
+  "version": "0.6.1",
+  "code": 601,
+  "size": 30497719,
+  "sha256": "7153b390844aeca155759c59d0af277d15f5c26cda62da2e13568b90acfed925",
+  "oldestAndroid": 26,
+  "notes": {
+    "hi": "PowerPoint में अब पूरे मेनू हैं: फ़ाइल, होम, इंसर्ट, डिज़ाइन, ट्रांज़िशन, एनिमेशन, स्लाइड शो, रिव्यू और व्यू।\nWord, Excel और PowerPoint में SmartArt, और आकृतियाँ मिलाना।\nछिपाई हुई तस्वीरें, स्लाइडों के लिंक और ट्रांज़िशन की आवाज़ें सेव करने पर अब नहीं खोतीं।\nनया version अब ऐप के अंदर से ही आता है।",
+    "en": "Presentations now have all menus: File, Home, Insert, Design, Transitions, Animations, Slide show, Review and View.\nSmartArt and merging of shapes in documents, sheets and presentations.\nHidden pictures, links between slides and sounds of transitions are no longer lost on saving.\nNew versions now come from inside the app."
+  }
+}

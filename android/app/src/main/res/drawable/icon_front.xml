@@ -1,0 +1,11 @@
+<!-- Three files, one of each kind that the app makes, tied with the red tape of an office. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#8dbdeb" android:pathData="M46 29h27v36H46z" />
+    <path android:fillColor="#9bd08b" android:pathData="M40.5 35.5h27v36h-27z" />
+    <path android:fillColor="#f6cb4f" android:pathData="M35 42h27v36H35z" />
+    <path android:fillColor="#dcab22" android:pathData="M35 42h5v36h-5z" />
+    <path android:fillColor="#ffffff" android:pathData="M43.5 47h15v11h-15z" />
+    <path android:fillColor="#17233f" android:pathData="M46 49.7h10v2H46zM46 53.3h6.5v2H46z" />
+    <path android:fillColor="#c8102e" android:pathData="M35 64h27v5H35z" />
+</vector>

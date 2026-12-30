@@ -1,0 +1,20 @@
+The code for CSS (Common/3dParty/html/css) is used by two libraries: by HtmlFile2, which compiles it, and
+by graphics, for SVG pictures. The switch CSS_CALCULATOR_WITH_XHTML adds members to its classes, and only
+HtmlFile2 sets it. Upstream each library is a file of its own with its own copy. Here both are linked
+into one, and there graphics reserved 76 bytes for a class whose code writes 100. That broke the memory:
+many files with WMF or EMF pictures were not opened or not saved, and on a document with a web page
+inside (w:altChunk) the converter never ended.
+
+diff --git a/Dockerfile b/Dockerfile
+index 4e799de..7d70a32 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -208,7 +208,7 @@ WORKDIR /core
+ RUN sed -i -e 's,$$PWD/src/[^ ]*\.cpp,,' \
+     Common/3dParty/html/css/CssCalculator.pri
+ RUN --mount=type=cache,sharing=locked,target=/emsdk/upstream/emscripten/cache/ \
+-    embuild.sh -c "-Wno-register" DesktopEditor/graphics/pro
++    embuild.sh -c "-Wno-register" -q DEFINES+=CSS_CALCULATOR_WITH_XHTML DesktopEditor/graphics/pro
+ # Outputs /core/build/lib/linux_64/libgraphics.a
+ 
+ 

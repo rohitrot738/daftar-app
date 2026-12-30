@@ -1,0 +1,84 @@
+name: Build converter
+
+# Compiles the Office file converter (x2t: docx/xlsx/pptx <-> editor format) to
+# WebAssembly from pinned source with our patches, and publishes it as a release of this repo.
+# It takes long, so it only runs by hand or when something of this changes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-converter.yml', 'converter/patches/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-converter
+  cancel-in-progress: false
+
+env:
+  # https://github.com/cryptpad/onlyoffice-x2t-wasm (AGPL-3.0), ONLYOFFICE core 9.3
+  X2T_REPO: https://github.com/cryptpad/onlyoffice-x2t-wasm
+  X2T_COMMIT: 843bf8c7afc936e11b28833732a21aa59637d44e
+  # Every other build needs another name: commits that exist fetch theirs from its release (converter/fetch.sh).
+  RELEASE: converter-843bf8c7-3
+
+jobs:
+  x2t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Is this a new build?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE"; then echo "This release exists. Choose another name for RELEASE."; exit 1; fi
+
+      - name: Show the machine and free disk space
+        run: |
+          nproc; free -g; df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
+      - name: Fetch the pinned source
+        run: |
+          git init -q src && cd src
+          git remote add origin "$X2T_REPO"
+          git fetch -q --depth 1 origin "$X2T_COMMIT"
+          git checkout -q FETCH_HEAD
+          git apply --verbose ../converter/patches/*.patch
+          # use Ubuntu's own mirror, and fit the job count to the runner's memory
+          sed -i '/ftp.halifax.rwth-aachen.de/d' Dockerfile
+          sed -i "s/J_ARG=\"-j 8\"/J_ARG=\"-j $(nproc)\"/" embuild.sh
+          grep -n 'J_ARG=' embuild.sh | head -2
+
+      - name: Limit how many stages build at once
+        run: |
+          mem=$(free -g | awk '/Mem:/{print $2}')
+          if [ "$mem" -ge 14 ]; then n=2; else n=1; fi
+          printf '[worker.oci]\n  max-parallelism = %s\n' "$n" > buildkitd.toml
+          cat buildkitd.toml
+          docker buildx create --use --name limited --buildkitd-config buildkitd.toml \
+            || docker buildx create --use --name limited --config buildkitd.toml
+
+      - name: Build
+        run: |
+          build() { docker buildx build --progress=plain --target output --output type=local,dest=out src; }
+          # a second try continues from the finished stages if a download failed
+          build || { sleep 30; build; }
+          ls -la out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && sha256sum x2t.js x2t.wasm x2t.zip | tee SHA256SUMS
+          # On the newest commit of main, not on this one: GitHub refuses it when a workflow has changed since this run began.
+          gh release create "$RELEASE" x2t.zip SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --title "Converter ${X2T_COMMIT:0:8}, build ${RELEASE##*-}" \
+            --notes "x2t WebAssembly built from $X2T_REPO at $X2T_COMMIT with converter/patches at $GITHUB_SHA (AGPL-3.0)."

@@ -1,0 +1,20 @@
+{
+  "name": "daftar",
+  "version": "0.6.1",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:browser": "npm run -s build && node --test \"tests/browser/*.test.mjs\"",
+    "test:witness": "npm run -s build && node --test \"tests/witness/libreoffice.test.mjs\"",
+    "build": "node scripts/build-web.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "playwright-core": "1.63.0"
+  }
+}

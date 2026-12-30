@@ -1,0 +1,254 @@
+/* The open file: its cover on top, the paper below. */
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; }
+
+/* A person may have chosen large letters in Android, up to twice as large. So bars only have a least height. */
+header { position: relative; z-index: 1; flex: none; display: flex; align-items: center; min-height: 56px; padding: 0 8px 0 4px; background: var(--cover); }
+header .button { min-height: 48px; padding: 4px 16px; }
+[aria-disabled=true] { opacity: .35; }
+#file { flex: 1; display: flex; align-items: center; min-width: 0; min-height: 56px; padding: 0 4px; border: 0; background: none; text-align: left; }
+#file span { min-width: 0; }
+#file b, #file small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#file b { font-weight: 600; line-height: 1.35; }
+#file small { font-size: 13px; line-height: 1.35; }
+#file .icon { width: 16px; height: 16px; margin-left: 2px; }
+#file[data-status=noBackup] small { color: #9c0a22; font-weight: 600; }
+
+/* What is in the chosen cell. While it is open: ✗ and ✓ beside it, and no tabs, for the keyboard needs the room. A formula may take cells of other sheets. */
+#formula-row, #tabs, #cancel, #done { display: none; flex: none; }
+#functions { flex: none; }
+#hint { flex: none; padding: 5px 12px; overflow-x: auto; border-bottom: 1px solid var(--rule); color: var(--faded); font-size: 16px; line-height: 1.35; white-space: nowrap; }
+#hint b { color: var(--ink); }
+[data-type=cell] #formula-row { display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
+[data-type=cell][data-line=false]:not([data-editing=true]) #formula-row { display: none; }
+[data-editing=true] :is(#cancel, #done) { display: grid; }
+#formula { flex: 1; min-width: 0; min-height: 48px; padding: 11px 12px; border: 0; border-radius: 0; resize: none; font: inherit; color: inherit; }
+#formula:focus { outline: none; }
+#formula::placeholder { color: var(--faded); overflow: hidden; white-space: nowrap; }
+[data-editing=true] #formula::placeholder { color: transparent; }
+
+/* The sheets: tabs of paper that hang below the cells. */
+[data-type=cell]:is([data-formula=true], :not([data-editing=true])) #panel[hidden] + #tabs { display: flex; padding: 0 4px; overflow-x: auto; background: #e6eaee; }
+.tab { flex: none; display: flex; align-items: center; gap: 4px; min-width: 64px; min-height: 48px; padding: 0 16px; border: solid transparent; border-width: 0 0 4px; border-radius: 0 0 8px 8px / 0 0 12px 12px; background: none; white-space: nowrap; }
+.tab { border-bottom-color: var(--tab, transparent); }
+.tab[aria-selected=true] { background: var(--paper) padding-box; font-weight: 600; }
+.tab .icon { width: 16px; height: 16px; }
+
+/* Finding and replacing takes the place of the cover and the buttons: with the keyboard there is little room. */
+[data-searching] :is(header, #formula-row, #panel, #toolbar) { display: none; }
+#search { position: relative; z-index: 1; flex: none; padding: 4px; background: var(--cover); }
+#search div:not([hidden]) { display: flex; align-items: center; gap: 4px; min-height: 52px; }
+#search input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--paper); font: inherit; color: inherit; }
+#search input::placeholder { color: var(--faded); }
+#search output { flex: none; padding: 0 6px; white-space: nowrap; }
+#search .icon-button { flex: none; }
+#search .button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+#search .button { flex: none; min-height: 48px; padding: 4px 12px; font-size: 18px; }
+
+#holder { flex: 1; position: relative; min-height: 0; background: #eee; }
+/* Nobody sees it: the engine scrolls with it, and it is as long as the file. A browser would give it the taps on the edges of our bars. */
+[id^=mobile_scroller] { pointer-events: none; }
+
+/* The menu beside what is chosen. */
+.cell-words { position: absolute; right: 12px; bottom: 12px; left: 12px; max-height: 45%; overflow: hidden; padding: 8px 12px; border: 1px solid var(--faded); border-radius: 4px; background: #fffbe0; font-size: 16px; line-height: 1.4; white-space: pre-line; pointer-events: none; }
+.cell-words.above { top: 12px; bottom: auto; }
+.cell-words :is(b, span) { display: block; }
+.popup { position: absolute; display: flex; max-width: calc(100% - 16px); overflow-x: auto; border-radius: 6px; background: var(--ink); color: var(--paper); }
+.popup button { flex: none; min-width: 48px; height: 48px; padding: 0 14px; border: 0; background: none; white-space: nowrap; }
+.popup button:active { background: #2b3a5e; }
+.popup button:focus-visible { outline-color: var(--paper); outline-offset: -5px; }
+
+/* What scrolls sideways shows no scrollbar. With scrollbar-width: none there would still be one that nobody sees, 3px high, and it keeps a finger for itself: neither the row nor the menu around it moves then. */
+:is(#hint, #tabs, .popup, .tools, [role=tablist])::-webkit-scrollbar { display: none; }
+
+/* The buttons: one row that scrolls sideways. The choices of a button are on a strip above it, and the button hangs on that strip like a tab. */
+.tools { --strip: #e6eaee; flex: none; display: flex; min-height: 53px; padding: 2px 4px; overflow-x: auto; border-top: 1px solid var(--rule); }
+#panel { background: var(--strip); }
+.tools[data-more=true] { /* before 120 Chrome knew it only by the longer name */
+  -webkit-mask: linear-gradient(#000, #000) top / 100% 1px no-repeat, linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask: linear-gradient(#000, #000) top / 100% 1px no-repeat, linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+.tool { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 48px; padding: 0 10px; border: 0; border-radius: 6px; background: none; white-space: nowrap; }
+.tool:active { background: var(--rule); }
+.tool[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.tool[aria-expanded=true] { margin-top: -3px; padding-top: 3px; border-radius: 0 0 6px 6px; background: var(--strip); }
+.tool:focus-visible { outline-offset: -3px; }
+.divider { flex: none; width: 1px; margin: 12px 3px; background: var(--rule); }
+.tool[data-tool=size] { min-width: 52px; font-size: 18px; }
+.tool[data-tool=style] { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+.tool[data-tool=heading1] { font-size: 21px; font-weight: 700; }
+.tool[data-tool=heading2] { font-size: 19px; font-weight: 700; }
+.tool[data-tool=heading3] { font-weight: 700; }
+
+/* Functions that begin with the letters just written are there in the place of the buttons. */
+#helps:not([hidden]) + #toolbar { display: none; }
+
+/* The menus: dividers between the cards of a file. Below them what the chosen one has. */
+#menu { flex: none; display: flex; flex-direction: column; max-height: 52%; background: var(--paper); border-top: 1px solid var(--rule); }
+.head { flex: none; display: flex; align-items: flex-end; min-height: 50px; background: var(--cover); }
+.head .icon-button { flex: none; align-self: center; }
+.head h2 { flex: 1; align-self: center; min-width: 0; font-size: 20px; }
+.head [role=tablist] { flex: 1; display: flex; min-width: 0; padding: 0 4px; overflow-x: auto; }
+.menu { flex: none; min-width: 48px; min-height: 48px; padding: 4px 14px; border: 0; border-radius: 8px 8px 0 0; background: none; font: 600 18px/1.2 var(--sign); white-space: nowrap; }
+.menu[aria-selected=true] { background: var(--paper); }
+.menu:focus-visible { outline-offset: -4px; }
+.parts { flex: 1; min-height: 0; padding: 4px 0 12px; overflow-y: auto; }
+.parts h3 { margin: 12px 16px 2px; font: 600 18px/1.3 var(--sign); }
+.parts .tools { min-height: 52px; padding: 2px 6px; border: 0; }
+.tools.stays { --strip: var(--paper); position: sticky; z-index: 1; top: -4px; background: var(--paper); }
+.tools.wraps { flex-wrap: wrap; overflow: visible; }
+.wraps .tool { padding: 0 6px; font-size: 20px; }
+.wraps img { width: 64px; height: 64px; object-fit: contain; }
+.wraps :is([data-tool^=tableStyle], [data-tool^=tableDesign]) img { width: 72px; height: 52px; margin: 4px 0; border-radius: 2px; }
+.wraps [data-tool^=slicerDesign] img { width: 48px; margin: 6px 0; }
+.sample { min-width: 84px; padding: 5px 8px; border: 1px solid var(--rule); font-size: 16px; line-height: 1.3; text-align: center; }
+/* Little cells that show bars or colours, and signs beside each other. */
+.cells { display: flex; flex-direction: column; width: 56px; border: solid var(--rule); border-width: 1px 1px 0; background: #fff; }
+.cells i { height: 14px; border-bottom: 1px solid var(--rule); }
+.signs { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-width: 20px; max-width: 112px; }
+.wraps :is([data-tool^=layout-], [data-tool^=smart-]) { flex-direction: column; justify-content: flex-start; gap: 4px; width: 122px; padding: 6px; font-size: 13px; line-height: 1.3; text-align: center; white-space: normal; }
+.wraps [data-tool^=smart-] img { width: 70px; height: 70px; }
+.wraps [data-tool^=layout-] img { width: 100%; height: auto; min-height: 56px; border: 1px solid var(--rule); background: #fff; }
+.signs :is(img, i), .wraps .signs :is(img, i) { width: 20px; height: 20px; }
+.drawn { flex: none; font-style: normal; }
+.drawn .sample { display: block; min-width: 0; }
+.outline { width: 32px; height: 32px; margin: 2px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.named p { padding: 6px 16px 0; }
+.part { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 2px 16px; border: 0; background: none; text-align: left; }
+.part > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+button.part:active { background: var(--rule); }
+.part:focus-visible { outline-offset: -3px; }
+.part .value { max-width: 50%; padding-right: 2px; overflow: hidden; color: var(--faded); white-space: nowrap; text-overflow: ellipsis; }
+.part .icon { color: var(--faded); }
+.line { flex: none; width: 72px; height: 12px; fill: none; stroke: currentColor; }
+.part input { width: 64px; min-height: 48px; padding: 0 4px; border: 1.5px solid var(--faded); border-radius: 6px; background: var(--paper); font: inherit; color: inherit; text-align: center; }
+.part .icon-button .icon { color: inherit; }
+.part .icon-button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.part.written { flex-wrap: wrap; padding-bottom: 8px; }
+.part.written > span:first-of-type { flex-basis: 100%; }
+.part.written input { flex: 1; padding: 0 12px; text-align: left; }
+.part textarea { flex: 1; min-width: 0; padding: 8px 12px; border: 1.5px solid var(--faded); border-radius: 6px; background: var(--paper); font: inherit; color: inherit; resize: none; }
+.part small { flex-basis: 100%; color: var(--faded); }
+.part > span > small { display: block; }
+.part .unit { margin-left: -6px; color: var(--faded); }
+.part[aria-pressed] .icon:last-child { visibility: hidden; color: inherit; }
+.part[aria-pressed=true] { font-weight: 600; }
+.part[aria-pressed=true] .icon:last-child { visibility: visible; }
+.piece { display: contents; }
+.note { margin: 8px 16px; color: var(--faded); white-space: pre-line; }
+.facts { width: calc(100% - 32px); margin: 8px 16px; border-spacing: 0; }
+.facts :is(td, th) { padding: 8px 0 8px 12px; text-align: right; font-weight: inherit; font-variant-numeric: tabular-nums; }
+.facts th[scope=row] { padding-left: 0; text-align: left; }
+.facts :is([scope=row], [scope=col]) { color: var(--faded); }
+
+/* A table to write in. The names of its rows stay in sight. */
+.grid { overflow-x: auto; }
+.grid table { border-spacing: 0; }
+.grid :is(td, th) { padding: 0; border: solid var(--rule); border-width: 0 1px 1px 0; }
+.grid .first { position: sticky; left: 0; z-index: 1; background: var(--strip); }
+.grid input { display: block; width: 92px; height: 48px; padding: 0 8px; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; text-align: right; appearance: textfield; }
+.grid input::-webkit-inner-spin-button { appearance: none; }
+.grid thead input { font-weight: 600; background: var(--strip); }
+.grid .first input { width: 124px; text-align: left; }
+.grid input:focus-visible { outline-offset: -3px; }
+
+.entry { display: flex; padding: 3px 16px 3px 0; }
+.entry textarea { flex: 1; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--faded); border-radius: 6px; background: var(--paper); font: inherit; line-height: 1.4; color: inherit; resize: none; overflow: hidden; }
+.entry[data-helper=yes] textarea { border-style: dashed; }
+
+.switch { flex: none; width: 46px; height: 28px; padding: 3px; border: 2px solid var(--faded); border-radius: 14px; }
+.switch::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--faded); }
+[aria-checked=true] .switch { border-color: var(--ink); background: var(--ink); }
+[aria-checked=true] .switch::before { margin-left: auto; background: var(--paper); }
+
+.dots { display: flex; flex: none; gap: 3px; }
+.dot { width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgb(23 35 63 / .2); }
+
+/* A colour to choose. */
+.swatch { padding: 0; }
+.swatch::before { content: ''; width: 28px; height: 28px; border-radius: 4px; background: var(--swatch); box-shadow: 0 0 0 1px rgb(23 35 63 / .3); }
+.swatch[aria-pressed=true] { background: none; }
+.swatch[aria-pressed=true]::before { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
+
+/* The slide show. */
+.screen { width: 100%; height: 100%; max-width: none; max-height: none; background: #000; }
+#show { position: absolute; inset: 0; z-index: 0; }
+#showInk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; }
+#showInk.isOn { pointer-events: auto; }
+#showBlank { position: absolute; inset: 0; background: #000; }
+#showBlank[data-as=showWhite] { background: #fff; }
+#showMore { position: absolute; top: 8px; right: 8px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; color: #fff; background: rgb(0 0 0 / .45); }
+#showBar { --strip: var(--paper); position: absolute; top: 8px; left: 8px; right: 64px; border-radius: 10px; background: var(--paper); box-shadow: 0 1px 6px rgb(0 0 0 / .5); overflow: hidden; }
+#showClock { padding: 8px 14px; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+/* The notes are for the one who speaks: below the slides, or beside them when the phone lies on its side. */
+#showNotes { position: absolute; inset: auto 0 0; height: 42%; overflow: auto; padding: 14px 16px; background: var(--paper); color: var(--ink); }
+#showNotes figure { margin: 0 0 10px; display: flex; align-items: center; gap: 12px; color: var(--faded); }
+#showNotes img { width: 112px; border: 1px solid var(--rule); }
+#showWords { font-size: 20px; line-height: 1.5; white-space: pre-line; }
+.withNotes :is(#show, #films, #showInk, #showBlank) { bottom: 42%; height: auto; }
+.withNotes #showInk { height: 58%; }
+@media (orientation: landscape) {
+  #showNotes { inset: 0 0 0 auto; width: 36%; height: 100%; padding-top: 64px; }
+  .withNotes :is(#show, #films, #showInk, #showBlank) { bottom: 0; right: 36%; }
+  .withNotes #showInk { width: 64%; height: 100%; }
+}
+.wraps :is([data-tool^=shown-], [data-tool^=addToShow-]) { flex-direction: column; justify-content: flex-start; gap: 4px; width: 148px; padding: 6px; font-size: 13px; line-height: 1.3; text-align: center; white-space: normal; }
+.wraps :is([data-tool^=shown-], [data-tool^=addToShow-]) img { width: 100%; height: auto; min-height: 60px; border: 1px solid var(--rule); background: #fff; }
+
+/* A way that something takes, drawn over the slide. */
+#pathDrawing { position: absolute; inset: 0; z-index: 5; color: var(--tape); touch-action: none; }
+#pathDrawing canvas { width: 100%; height: 100%; }
+#pathCancel { position: absolute; top: 8px; right: 8px; width: 48px; height: 48px; border-radius: 24px; color: var(--ink); background: var(--paper); box-shadow: 0 1px 4px rgb(0 0 0 / .4); }
+
+/* Sound and video. In the show every finger goes through a video to the slides. */
+#films { position: absolute; inset: 0; pointer-events: none; }
+#films video { position: absolute; object-fit: fill; }
+#films .fills { inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+#mediaBar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(100% - 24px, 440px); display: flex; align-items: center; gap: 8px; padding-right: 18px; border-radius: 28px; color: #fff; background: rgb(0 0 0 / .72); }
+#mediaBar[hidden] { display: none; }
+#mediaBar button, #aloneClose { width: 56px; height: 56px; padding: 0; border: 0; color: #fff; background: none; }
+#mediaBar input { flex: 1; min-width: 0; height: 48px; accent-color: #fff; }
+#mediaBar output { font-variant-numeric: tabular-nums; }
+.alone { display: grid; place-items: center; width: 100%; height: 100%; }
+.alone video { max-width: 100%; max-height: 100%; }
+#aloneClose { position: absolute; top: 8px; left: 8px; }
+
+/* While the file opens: the whole cover, with its name on the printed label. */
+#cover { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; background: linear-gradient(90deg, var(--fold) 26px, var(--cover) 26px); }
+.label { width: min(66%, 300px); margin-left: 26px; padding: 18px 16px; outline: 2px solid; outline-offset: -8px; border: 2px solid; text-align: center; }
+.label b { display: block; font: 600 26px/1.3 var(--sign); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { /* keeps moving while the engine is busy */
+  .label::after { content: ''; display: block; width: 40px; height: 3px; margin: 14px auto 4px; background: currentColor; animation: search .9s ease-in-out infinite alternate; }
+  @keyframes search { from { transform: translateX(-50px); } to { transform: translateX(50px); } }
+}
+
+/* The sheet of the file: one line for each thing that can become of it. */
+.choices { margin: 10px -20px -12px; }
+.choices button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 20px; border: 0; background: none; text-align: left; }
+.choices button:active { background: var(--rule); }
+.choices button:focus-visible { outline-offset: -3px; }
+.choices .icon { color: var(--faded); }
+.waiting { font: 600 20px/1.3 var(--sign); }
+.waiting::after { content: ''; display: block; width: 40px; height: 3px; margin-top: 14px; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .waiting::after { animation: across .9s ease-in-out infinite alternate; }
+  @keyframes across { from { transform: translateX(0); } to { transform: translateX(calc(min(100vw, 560px) - 80px)); } }
+}
+
+/* All slides small, on the whole screen. */
+.sheet.whole { display: flex; max-width: none; height: 100%; max-height: none; border-radius: 0; }
+.sheet.whole > div { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; }
+.sorter-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--rule); }
+.sorter { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); align-content: start; gap: 12px; overflow-y: auto; padding: 12px; overscroll-behavior: contain; }
+.sorter .section { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--rule); background: none; font: 600 18px/1.3 var(--sign); color: inherit; text-align: left; }
+.sorter .section span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sorter .section small { font: 14px/1.3 system-ui, sans-serif; color: var(--faded); }
+.sorter .slide { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 48px; padding: 4px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--faded); touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
+.sorter .slide img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--rule); outline: 1px solid var(--rule); }
+.sorter .slide[aria-current=true] { color: var(--ink); font-weight: 600; }
+.sorter .slide[aria-current=true] img { outline: 3px solid var(--fold); }
+.sorter .slide.hidden img { opacity: .4; }
+.sorter .slide.lifted { z-index: 1; } /* It still takes the finger: else Android soon finds the list below it, chooses text there, and the finger is gone. */
+.sorter .slide.lifted img { box-shadow: 0 6px 16px #17233f66; }
+.sorter .slide:is(.before, .behind)::after { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 4px; border-radius: 2px; background: var(--ink); }
+.sorter .slide.behind::after { left: auto; right: -8px; }

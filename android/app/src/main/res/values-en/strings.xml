@@ -1,0 +1,5 @@
+<resources>
+    <string name="old_title">A part of this phone is too old</string>
+    <string name="old_text">This app runs on \"Android System WebView\". On this phone it is too old or turned off. Update it in the Play Store, then open this app again.</string>
+    <string name="old_update">Update</string>
+</resources>

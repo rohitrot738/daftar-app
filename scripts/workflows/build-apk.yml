@@ -1,0 +1,346 @@
+name: Build APK
+
+# Builds the app from this repository alone, tests it, signs it with the public trial key, and publishes a new version.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md', '.github/workflows/build-converter.yml', 'converter/patches/**']
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Android version of the emulator (35 is Android 15)
+        type: choice
+        options: ['35', '36', '34']
+      sizes:
+        description: Measure large files on the emulator, in place of its tests
+        type: boolean
+      only:
+        description: Run only these files of tests/browser, like "slide-show slide-media", and nothing else
+        type: string
+      phone:
+        description: Run only these classes of tests on the emulator, like "SlideMenusTest", and nothing else
+        type: string
+      chromium:
+        description: Test the pages in this old browser, and nothing else (103 is the oldest that the app accepts)
+        type: choice
+        options: ['', '103', '111']
+      witness:
+        description: Test with files of other programs and with LibreOffice, and nothing else
+        type: boolean
+
+  workflow_call: # from the workflow that scripts/check.sh makes
+    inputs:
+      version: { description: The branch whose source this is, type: string }
+      android: { type: string }
+      sizes: { type: boolean }
+      only: { type: string }
+      phone: { type: string }
+      chromium: { type: string }
+      witness: { type: boolean }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && '-phone' || inputs.chromium && format('-chromium-{0}', inputs.chromium) || inputs.witness && '-witness' || '' }}
+  cancel-in-progress: true
+
+jobs:
+  # The pages with the engine and the converter. The same files are not built a second time.
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: key
+        run: echo "key=pages-${{ hashFiles('web/**', 'engine/**', 'converter/*', 'fonts/**', 'templates/**', 'scripts/**', 'tests/**', 'package*.json', 'requirements.txt', 'LICENSE', 'android/KOTLIN-LICENSE.txt') }}" >> "$GITHUB_OUTPUT"
+      - id: pages
+        uses: actions/cache@v6
+        with:
+          path: |
+            build/www
+            build/converter
+            build/engine/names
+          key: ${{ steps.key.outputs.key }}
+
+      - if: steps.pages.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - if: steps.pages.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - if: steps.pages.outputs.cache-hit != 'true'
+        name: Get the tools
+        run: |
+          npm ci
+          pip install --quiet --requirement requirements.txt
+
+      - if: steps.pages.outputs.cache-hit != 'true'
+        id: engine
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/engine/sdkjs
+            build/engine/names
+            build/engine/stamp
+          key: engine-${{ hashFiles('engine/**') }}
+      - if: steps.pages.outputs.cache-hit != 'true'
+        name: Build the pages
+        env:
+          GH_TOKEN: ${{ github.token }} # for the converter, which is a release of this repository
+        run: npm run build
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/engine/sdkjs
+            build/engine/names
+            build/engine/stamp
+          key: ${{ steps.engine.outputs.cache-primary-key }}
+
+  # Apart from the build, so that a fault in here does not keep the browser from telling its own.
+  unit:
+    if: ${{ !inputs.phone && !inputs.chromium && !inputs.witness }}
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/www
+            build/converter
+            build/engine/names
+          key: ${{ needs.pages.outputs.key }}
+          fail-on-cache-miss: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: |
+          npm ci
+          pip install --quiet --requirement requirements.txt
+      - run: npm test
+
+  # The pages in a phone-sized browser, in six parts at the same time. What has passed is not tested again.
+  browser:
+    if: ${{ !inputs.phone && !inputs.witness }}
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.only && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: ${{ !inputs.only }}
+        id: passed
+        uses: actions/cache@v6
+        with:
+          path: passed
+          key: passed-${{ matrix.part }}-of-6-${{ inputs.chromium }}-${{ needs.pages.outputs.key }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/www
+            build/converter
+            build/engine/names
+          key: ${{ needs.pages.outputs.key }}
+          fail-on-cache-miss: true
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: Test the pages
+        env:
+          ONLY: ${{ inputs.only }}
+          OLD: ${{ inputs.chromium }}
+        run: |
+          npm ci
+          npx playwright-core install --no-shell chromium
+          sudo apt-get install -y -q poppler-utils # reads the PDFs that the app makes
+          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
+          if [ -n "$OLD" ]; then CHROMIUM=$(tests/support/old-chromium.sh "$OLD" "$RUNNER_TEMP/old"); fi # not after "export", which would hide a fault
+          if [ -n "$ONLY" ]; then
+            files=(); for name in $ONLY; do files+=("tests/browser/$name.test.mjs"); done
+            node --test "${files[@]}"
+          else
+            node --test --test-shard=${{ matrix.part }}/6 "tests/browser/*.test.mjs"
+            date > passed
+          fi
+
+  # Files of other programs in the app, and what LibreOffice finds in the files that the app saves.
+  witness:
+    if: ${{ inputs.witness }}
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/www
+            build/converter
+            build/engine/names
+          key: ${{ needs.pages.outputs.key }}
+          fail-on-cache-miss: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache@v6
+        id: files
+        with:
+          path: real
+          key: real-files-${{ hashFiles('tests/witness/real-files.py') }}
+      - if: steps.files.outputs.cache-hit != 'true'
+        run: python3 -I tests/witness/real-files.py real
+      - name: Get the tools
+        run: |
+          npm ci
+          npx playwright-core install --no-shell chromium
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
+      - name: Test with the files of other programs
+        env:
+          REAL_FILES: real
+          PART: ${{ matrix.part }}/4
+        run: |
+          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
+          node --test tests/witness/real-slides.test.mjs
+      - if: ${{ matrix.part == 1 && !cancelled() }}
+        name: Test with the files of this repository
+        run: |
+          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
+          node --test tests/witness/libreoffice.test.mjs
+
+  apk:
+    if: ${{ !inputs.only && !inputs.chromium && !inputs.witness }}
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/www
+            build/converter
+            build/engine/names
+          key: ${{ needs.pages.outputs.key }}
+          fail-on-cache-miss: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Make a key, where the one of the app is not among the source
+        run: |
+          [ -e android/trial.keystore ] || keytool -genkeypair -keystore android/trial.keystore -alias trial -keyalg RSA -validity 10000 \
+            -storepass daftar-trial -keypass daftar-trial -dname CN=check
+      - name: Build and test the app
+        working-directory: android
+        run: ./gradlew --no-daemon testReleaseUnitTest assembleRelease assembleReleaseAndroidTest
+      - name: Look into the APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk daftar.apk
+          cp android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk tests.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$tools/apksigner" verify --verbose --print-certs daftar.apk
+          "$tools/aapt2" dump badging daftar.apk | tee badging.txt
+          # The internet only for new versions of the app, see the manifest. Files stay on the phone.
+          grep -o "uses-permission: name='[^']*" badging.txt | sed "s/.*'android.permission.//" | sort > asked.txt
+          printf '%s\n' INTERNET REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION | diff asked.txt - || { echo "The app asks for other permissions than the user has agreed to."; exit 1; }
+          unzip -l daftar.apk > content.txt; tail -n 1 content.txt; ls -l daftar.apk
+          if grep platform-browser content.txt; then echo "The pretend phone is only for browsers."; exit 1; fi
+      - name: Build a later version, for the test of updates
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease -Plater && cp app/build/outputs/apk/release/app-release.apk ../later.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: daftar.apk
+          archive: false
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: both-apks
+          path: |
+            daftar.apk
+            tests.apk
+            later.apk
+          retention-days: 1
+
+  # The same APK on a phone made of software, with a keyboard, files and an owner who turns it.
+  emulator:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: both-apks
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - if: ${{ inputs.sizes }}
+        run: |
+          pip install --quiet --requirement requirements.txt
+          python3 tests/sizes/make_files.py large
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ONLY: ${{ inputs.phone }}
+        with:
+          api-level: ${{ inputs.android || '35' }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          script: bash android/test-on-emulator.sh daftar.apk tests.apk seen later.apk ${{ inputs.sizes && 'large' || '' }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: seen-on-the-emulator
+          path: seen
+          retention-days: 7
+
+  # The first green run of a version gives it to people, with what docs/releases says about it.
+  release:
+    if: ${{ !inputs.sizes && !inputs.phone }}
+    needs: [unit, browser, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: both-apks
+      - name: Publish the app, unless this version is out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          notes=docs/releases/$version.md
+          if [ ! -f "$notes" ]; then echo "$version is not for people yet: there is no $notes"; exit 0; fi
+          if gh release view "v$version" > /dev/null 2>&1; then echo "$version is out already"; exit 0; fi
+          mv daftar.apk "daftar-$version.apk"
+          gh release create "v$version" "daftar-$version.apk" --target "$GITHUB_SHA" --prerelease --title "दफ़्तर $version" --notes-file "$notes"
