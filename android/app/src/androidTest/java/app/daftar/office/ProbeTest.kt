@@ -77,7 +77,7 @@ class ProbeCarryTest {
             window.probeSlides = () => JSON.stringify(window.Daftar.slides(window.Asc.editor).map(({ title, isChosen }) => [title, isChosen]));
         })()""")
         phone.tell("PROBE before " + phone.js("window.probeSlides()"))
-        repeat(2) {
+        for (turn in 1..2) {
             editor.menu("view", "slidesSmall")
             phone.untilDone("the pictures are there") { phone.js("document.querySelectorAll('.sorter .slide img[src]').length") == 3 }
             phone.untilQuiet()
