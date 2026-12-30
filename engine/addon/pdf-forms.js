@@ -83,7 +83,7 @@
 	 * @returns {object[]} page counts from 0. kind: "text", "tick", "radio", "choice" (one of several, perhaps also an own text), "list", "button", "sign" or "other"
 	 */
 	Daftar["fieldsInPdf"] = function (api) {
-		const seen = docOf(api).widgets.filter(function (field) { return !field.IsHidden() && 0 <= field.GetPage(); }); // the fields of a page that was taken out are still there
+		const seen = docOf(api).widgets.filter(function (field) { return !field.IsHidden(); });
 		return seen.map(function (field, i) { return [field, i]; }).sort(function (one, other) { return one[0].GetPage() - other[0].GetPage() || one[1] - other[1]; })
 			.map(function (one) { return about(one[0]); });
 	};
@@ -262,7 +262,7 @@
 	Daftar["textsWritten"] = function (api) {
 		const texts = {};
 		docOf(api).widgets.forEach(function (field) {
-			if (isWritten(field) && field.IsChanged() && 0 <= field.GetPage())
+			if (isWritten(field) && field.IsChanged())
 				texts[field.GetFullName()] = inLines(field.GetParentValue() || "");
 		});
 		return texts;

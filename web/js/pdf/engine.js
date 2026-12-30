@@ -123,10 +123,9 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
     current: () => api.getCurrentPage(),
     goTo: (page) => api.goToPage(page),
     onPage: (fn) => on('asc_onCurrentPage', fn),
-    hasContents: () => contents.length > 0,
-    /** @returns {{description: string, level: number, page: number, index: number}[]} what the file gives as its contents, without pages that were taken out. page: -1 when it is about none */
-    contents: () => contents.map(({ description, level, page }, index) => ({ description, level, index, isGone: page >= 0, page: Daftar.pdfPageOf(api, page) })).filter(({ isGone, page }) => page >= 0 || !isGone),
-    goToContent: (index) => Daftar.goToContentOfPdf(api, index),
+    /** @returns {{description: string, level: number, page: number}[]} what the file gives as its contents */
+    contents: () => contents,
+    goToContent: (index) => api.asc_viewerNavigateTo(index),
     /** @returns {{Title?, Author?, Subject?, Keywords?, Creator?, Producer?, CreationDate?, ModDate?}} */
     about: () => api.asc_getPdfProps() || {},
     /** @param {(address: string) => void} fn  Links to a place in the file go there by themselves. */
@@ -183,17 +182,6 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
       for (const layer of layers) canvas.getContext('2d').drawImage(layer, left * sharp, top * sharp, width * sharp, height * sharp, 0, 0, canvas.width, canvas.height);
     },
 
-    // ---- pages: see engine/addon/pdf-pages.js. They count from 0 ----
-
-    pages: () => Daftar.pdfPages(api),
-    pagePicture: (index, side) => Daftar.pdfPagePicture(api, index, side),
-    turnPages: (indexes, angle) => change('turnPdfPages', indexes, angle),
-    removePages: (indexes) => change('removePdfPages', indexes),
-    movePages: (indexes, before) => change('movePdfPages', indexes, before),
-    addPage: (before) => change('addPdfPage', before),
-    addPages: (before, bytes) => change('addPdfPages', before, bytes),
-    pagesOut: (bytes, password, indexes) => Daftar.pagesOutOfPdf(bytes, password, indexes),
-
     // ---- the fields of a form: see engine/addon/pdf-forms.js ----
 
     /** Fetches the fonts. Everything that writes, ticks or chooses needs them. @returns {Promise<void>} */
@@ -213,7 +201,7 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
     password: () => tried ?? '',
     /** @returns {Uint8Array|null} what is new since the file was opened, for the converter's markPdf(). null: nothing */
     changes: () => Daftar.pdfChanges(api),
-    /** @returns {{pages, marks, sizes, texts, isLess}} what the file has with these changes, see pdfCounts() in pdf-marks.js */
+    /** @returns {{pages: number, marks: number, texts: Object<string, string>}} how many the file has with these changes, and what was written into the fields of a form */
     counts: () => Daftar.pdfCounts(api),
     /** The same of a finished file, or null when it does not open. */
     look: (bytes, password) => Daftar.lookIntoPdf(bytes, password),

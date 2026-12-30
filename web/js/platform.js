@@ -5,7 +5,7 @@
 // FileInfo = {id, name, size, writable, passing}
 // passing: true when another app lets us have the file for now only, so that it cannot be opened again later
 //
-// pickFile(kind)            'document', 'image', 'video', 'sound' or 'pdf' → FileInfo, or null when the user went back
+// pickFile(kind)            'document', 'image', 'video' or 'sound' → FileInfo, or null when the user went back
 // pickFiles(kind)           several at once → [FileInfo], empty when the user went back
 // createFile(name, mime)    asks where to put a new file → FileInfo or null
 // describeFile(id)          → FileInfo, or null when the file is gone or out of reach

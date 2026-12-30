@@ -18,7 +18,6 @@ import { createFingers } from './fingers.js';
 import { createForm } from './form.js';
 import { createFrame } from './frame.js';
 import { OVER, createLooks } from './looks.js';
-import { openPageSheet } from './pages.js';
 import { createPen } from './pen.js';
 import { createPlaces } from './places.js';
 import { createPopup } from './popup.js';
@@ -57,7 +56,7 @@ function showState(state) {
   for (const id of ['undo', 'redo']) $(id).ariaDisabled = String(!can[id]);
 }
 
-const { engine, converter, hasRests } = createDocument(async (bytes, password) => {
+const { engine, converter } = createDocument(async (bytes, password) => {
   const askPassword = (wrong) => questions.askPassword({ name: session.state.file?.name ?? $('cover-name').textContent, wrong });
   pdf = await openPdf({ holder: $('holder'), bytes, password, askPassword });
   return pdf;
@@ -81,21 +80,15 @@ async function start() {
       settings.set('writer', name);
     },
   };
-  let { file } = session.state, hasHeard = false; // of what is left in the file
+  let { file } = session.state;
   const saving = createSaving({
     type, session, platform, goHome,
     async onSaved() {
       file = await platform.describeFile(session.state.file.id) ?? session.state.file;
       await places.keep(file, pdf.current()); // a file is known by its size, and that is another one now
-      if (!hasRests() || hasHeard) return;
-      hasHeard = true;
-      ask({ title: t('pages.rests'), text: t('pages.rests.text'), buttons: [button('ok')] });
     },
   });
-  const work = createFileWork({
-    session, platform, settled: saving.settled,
-    mayGo: async () => !hasRests() || await ask({ title: t('pages.rests'), text: t('pages.rests.text'), buttons: ['send', 'cancel'].map(button) }) === 'send',
-  });
+  const work = createFileWork({ session, platform, settled: saving.settled });
 
   // ---- marks ----
 
@@ -168,13 +161,7 @@ async function start() {
     },
     search: search.open,
     marks: () => (pdf.marks().length ? openMarks(pdf, goToMark) : toast(t('pdf.noMarks'))),
-    contents: () => (pdf.contents().length ? openContents(pdf) : toast(t('pdf.noContents'))),
-    arrange() {
-      fingers.close();
-      pdf.chooseNothing();
-      search.close();
-      openPageSheet(pdf, { platform, work, name: () => session.state.name, askPassword: questions.askPassword, whole: session.forSending, onClose: () => tools.update() });
-    },
+    contents: () => openContents(pdf),
     page: () => openPages(pdf),
     isWhole: () => isWhole,
     fit() {

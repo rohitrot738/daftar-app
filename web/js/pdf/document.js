@@ -3,23 +3,12 @@
 // file stays there as it is, and the new things go behind it.
 import { ConvertError } from '../converter/error.js';
 import { pack, unpack } from './pack.js';
-import { withoutRests } from './rewrite.js';
 
 const SIGNED = new TextEncoder().encode('/ByteRange'); // every signature says so which bytes it is for
 
 function isIn(bytes, sought) {
   for (let i = bytes.indexOf(sought[0]); i >= 0; i = bytes.indexOf(sought[0], i + 1)) if (sought.every((byte, k) => bytes[i + k] === byte)) return true;
   return false;
-}
-
-/** Says what a file lacks of all that it should have. Something that cannot be put into it is left out without a word. @param {object|null} found  see lookIntoPdf() */
-function check(found, { pages, marks, sizes = [], texts = {} }) {
-  const fail = (what) => { throw new ConvertError('failed', what); };
-  if (found?.pages !== pages || found.marks !== marks) fail(`the file has ${found?.pages} pages and ${found?.marks} marks, not ${pages} and ${marks}`);
-  const others = sizes.flatMap((size, i) => (size.some((value, k) => Math.abs(value - found.sizes[i][k]) > 1) ? [i + 1] : [])); // a size is rounded on the way
-  if (others.length) fail(`these pages are not as they should be: ${others}`);
-  const lost = Object.entries(texts).filter(([name, text]) => (found.texts[name] ?? '') !== text).length;
-  if (lost) fail(`${lost} fields of the form do not have what was written into them`);
 }
 
 /**
@@ -29,7 +18,6 @@ function check(found, { pages, marks, sizes = [], texts = {} }) {
  */
 export function createDocument(show, converter, fonts) {
   let pdf, base, file; // file: its bytes as they were opened. base: what a backup calls them
-  let isLess = false, hasRests = false; // isLess: something was taken out before the backup was made that is open now
   const merge = async (bytes, { changes, password }) => (changes ? converter.markPdf(bytes, changes, password, await fonts()) : bytes);
 
   return {
@@ -38,15 +26,11 @@ export function createDocument(show, converter, fonts) {
       async open(bin, media) {
         const what = unpack(bin);
         file = await merge(media[what.base], what);
-        isLess = Boolean(what.isLess);
         base = what.changes ? what.base.replace(/\d+/, (number) => Number(number) + 1) : what.base; // a backup never gets other bytes for a name
         pdf = await show(file, what.password);
         return pdf !== null;
       },
-      bytes() {
-        const counts = pdf.counts();
-        return pack({ base, password: pdf.password(), ...counts, isLess: isLess || Boolean(counts.isLess), changes: pdf.changes() });
-      },
+      bytes: () => pack({ base, password: pdf.password(), ...pdf.counts(), changes: pdf.changes() }),
       media: async () => ({ [base]: file }),
       counts: () => ({}),
       isSigned: () => isIn(file, SIGNED),
@@ -58,24 +42,15 @@ export function createDocument(show, converter, fonts) {
     },
     converter: {
       isHeavy: () => false,
-      toEditor: async (bytes) => ({ bin: pack({ base: 'file-1.pdf', password: '', changes: null }), media: { 'file-1.pdf': bytes }, parts: [] }),
-      /** The new file. What was taken out would still lie in it, so it is written anew without that. */
+      toEditor: async (bytes) => ({ bin: pack({ base: 'file-1.pdf', password: '', pages: 0, marks: 0, texts: {}, changes: null }), media: { 'file-1.pdf': bytes }, parts: [] }),
+      /** The new file. Something that cannot be put into it is left out without a word, so it is looked into. */
       async fromEditor(bin, media) {
-        const what = unpack(bin), whole = await merge(media[what.base], what);
-        check(pdf.look(whole, what.password), what);
-        hasRests = Boolean(what.isLess);
-        if (!hasRests) return whole;
-        try {
-          const less = await withoutRests(whole);
-          check(pdf.look(less, what.password), what);
-          hasRests = false;
-          return less;
-        } catch {
-          return whole; // the page says so
-        }
+        const what = unpack(bin), bytes = await merge(media[what.base], what), found = pdf.look(bytes, what.password);
+        if (found?.pages !== what.pages || found.marks !== what.marks) throw new ConvertError('failed', `the file has ${found?.pages} pages and ${found?.marks} marks, not ${what.pages} and ${what.marks}`);
+        const lost = Object.entries(what.texts ?? {}).filter(([name, text]) => (found.texts[name] ?? '') !== text).length;
+        if (lost) throw new ConvertError('failed', `${lost} fields of the form do not have what was written into them`);
+        return bytes;
       },
     },
-    /** Whether the file that was made last still has what was taken out, where nobody sees it but a program can find it. */
-    hasRests: () => hasRests,
   };
 }

@@ -6,7 +6,7 @@ import { pack, unpack } from '../../web/js/pdf/pack.js';
 const bytes = (...list) => Uint8Array.from(list), text = (words) => new TextEncoder().encode(words);
 
 test('a backup of a PDF gives back what went into it, also with line breaks and words in Hindi', () => {
-  const what = { base: 'file-1.pdf', password: 'राज़\n"1"', pages: 6, marks: 3, sizes: [[595, 842, 90]], texts: { 'पता': 'पटना\nबिहार' }, isLess: true, changes: bytes(37, 10, 0, 255, 10) };
+  const what = { base: 'file-1.pdf', password: 'राज़\n"1"', pages: 6, marks: 3, texts: { 'पता': 'पटना\nबिहार' }, changes: bytes(37, 10, 0, 255, 10) };
   assert.deepEqual(unpack(pack(what)), what);
   assert.deepEqual(unpack(pack({ ...what, changes: null })), { ...what, changes: null });
 });
@@ -15,8 +15,8 @@ test('a backup of a PDF gives back what went into it, also with line breaks and 
 function start({ counts = { pages: 1, marks: 0 }, found = counts } = {}) {
   const shown = [], given = [], now = { changes: null, counts };
   const pdf = { password: () => 'x', counts: () => now.counts, changes: () => now.changes, look: () => found };
-  const { engine, converter, hasRests } = createDocument(async (file, password) => { shown.push([new TextDecoder().decode(file), password]); return pdf; }, { markPdf: async (file, changes, password, fonts) => { given.push([password, fonts]); return Uint8Array.from([...file, ...changes]); } }, async () => ['0', '1']);
-  return { shown, now, given, engine, converter, hasRests };
+  const { engine, converter } = createDocument(async (file, password) => { shown.push([new TextDecoder().decode(file), password]); return pdf; }, { markPdf: async (file, changes, password, fonts) => { given.push([password, fonts]); return Uint8Array.from([...file, ...changes]); } }, async () => ['0', '1']);
+  return { shown, now, given, engine, converter };
 }
 
 test('a file without changes stays the same', async () => {
@@ -43,36 +43,12 @@ test('after a backup was opened, the file with its changes is the one that is ch
 });
 
 test('a file that lacks something is never handed out', async () => {
-  const counts = { pages: 1, marks: 2, sizes: [[595, 842, 0]], texts: { name: 'आशा' } };
-  for (const found of [null, { ...counts, marks: 1 }, { ...counts, pages: 2 }, { ...counts, sizes: [[595, 842, 90]] }, { ...counts, sizes: [[595, 700, 0]] }, { ...counts, texts: {} }]) {
-    const { engine, converter } = start({ counts, found });
+  for (const found of [null, { pages: 1, marks: 1 }, { pages: 2, marks: 2 }]) {
+    const { engine, converter } = start({ counts: { pages: 1, marks: 2 }, found });
     const { bin, media } = await converter.toEditor(text('%PDF'));
     await engine.open(bin, media);
     await assert.rejects(converter.fromEditor(engine.bytes(), await engine.media()), { code: 'failed' });
   }
-});
-
-test('what was taken out is not in the file any more, and if it is, the page can say so', async () => {
-  const counts = { pages: 1, marks: 0, sizes: [], texts: {}, isLess: true };
-  const parts = ['%PDF-1.4\n', '1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n', '2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n', '3 0 obj\n<</Type/Page/Parent 2 0 R>>\nendobj\n', '4 0 obj\n(gone)\nendobj\n'];
-  const places = [1, 2, 3, 4].map((i) => `${String(parts.slice(0, i).join('').length).padStart(10, '0')} 00000 n \n`).join('');
-  const old = `${parts.join('')}xref\n0 5\n0000000000 65535 f \n${places}trailer\n<</Root 1 0 R/Size 5>>\nstartxref\n${parts.join('').length}\n%%EOF\n`;
-  for (const [file, isClean] of [[old, true], ['%PDF, but not as it should be', false]]) {
-    const { engine, converter, hasRests } = start({ counts }), { bin, media } = await converter.toEditor(text(file));
-    await engine.open(bin, media);
-    const after = new TextDecoder().decode(await converter.fromEditor(engine.bytes(), await engine.media()));
-    assert.equal(hasRests(), !isClean);
-    if (isClean) assert.doesNotMatch(after, /gone/);
-    else assert.equal(after, file);
-  }
-});
-
-test('a backup knows that something was taken out before', async () => {
-  const first = start({ counts: { pages: 1, marks: 0, isLess: true } }), { bin, media } = await first.converter.toEditor(text('%PDF'));
-  await first.engine.open(bin, media);
-  const second = start();
-  await second.engine.open(first.engine.bytes(), await first.engine.media());
-  assert.equal(unpack(second.engine.bytes()).isLess, true);
 });
 
 test('a signature is known', async () => {

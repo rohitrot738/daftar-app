@@ -95,7 +95,6 @@ class Bridge(@Volatile var activity: MainActivity, private val page: WebView, pr
         "image" -> anyOf("image/*")
         "video" -> anyOf("video/*")
         "sound" -> anyOf("audio/*")
-        "pdf" -> anyOf("application/pdf")
         else -> officeFiles()
     }
 
