@@ -18,7 +18,6 @@ const FORMATS = {
     pptx: `${NEW}.presentationml.presentation`, pptm: `${POWERPOINT}.presentation.macroEnabled.12`, ppsx: `${NEW}.presentationml.slideshow`, ppsm: `${POWERPOINT}.slideshow.macroEnabled.12`,
     potx: `${NEW}.presentationml.template`, potm: `${POWERPOINT}.template.macroEnabled.12`, ppt: POWERPOINT, odp: `${OPEN}.presentation`,
   },
-  pdf: { pdf: 'application/pdf' }, // it has a page of its own, and the converter never gets it
 };
 const typeOf = (ext) => Object.keys(FORMATS).find((type) => ext in FORMATS[type]) ?? null;
 const format = (ext) => (ext ? { ext, type: typeOf(ext) } : null);
@@ -26,18 +25,16 @@ const format = (ext) => (ext ? { ext, type: typeOf(ext) } : null);
 export const mimeOf = (ext) => FORMATS[typeOf(ext)][ext];
 
 /** Whether it is a file that the app cannot write again as it was. */
-export const isForeign = (ext) => !['docx', 'xlsx', 'pptx', 'pdf'].includes(ext);
+export const isForeign = (ext) => !['docx', 'xlsx', 'pptx'].includes(ext);
 
 /**
- * @returns {{ext: string, type: 'word'|'cell'|'slide'|'pdf'|null}|null} null: none that the app can open
+ * @returns {{ext: string, type: 'word'|'cell'|'slide'|null}|null} null: none that the app can open
  *   ext: the usual ending of such a file, or 'locked': it has a password. Then its name must tell the type, or nothing does.
  *   'table': a web page with tables
  */
 export function formatOf(name, bytes) {
   const ending = name.toLowerCase().match(/\.(\w+)$/)?.[1] ?? '';
   const begins = (...start) => start.every((byte, i) => bytes[i] === byte);
-  const pdf = String.fromCharCode(...bytes.subarray(0, 1024)).indexOf('%PDF-'); // some programs write something before it
-  if (pdf === 0 || (pdf > 0 && ending === 'pdf')) return format('pdf');
   try {
     if (begins(0x50, 0x4b, 3, 4)) return format(formatOfZip(bytes));
     if (begins(0xd0, 0xcf, 0x11, 0xe0)) {
