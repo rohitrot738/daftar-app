@@ -105,13 +105,13 @@ test('a form is filled in with the phone\'s keyboard, and all of it is in the sa
   await input().fill('८००००१');
   await input().press('Enter');
   await label('पता');
-  await input().fill('गांधी मैदान\nपटना');
+  await input().fill('गांधी मैदान 🏠\nपटना');
   await answer('पिछला खाना');
   await label('पिन कोड');
   assert.equal(await input().inputValue(), '८००००१');
   await ok();
-  assert.deepEqual(await values('name', 'pin', 'address'), ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान\nपटना']);
-  assert.equal(await page.locator('.here').isHidden(), true);
+  assert.deepEqual(await values('name', 'pin', 'address'), ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान 🏠\nपटना']);
+  await page.locator('.here').waitFor({ state: 'hidden' });
   await says('सेव नहीं हुई');
   await tool('done').tap();
   await tool('fill').waitFor();
@@ -120,12 +120,12 @@ test('a form is filled in with the phone\'s keyboard, and all of it is in the sa
   assert.ok(Buffer.from(bytes).subarray(0, fixture('form.pdf').length).equals(fixture('form.pdf')), 'the old part of the file is as it was');
   for (const box of [[200, 720, 400, 742], [200, 690, 300, 712], [200, 650, 300, 682]]) assert.ok(painted(bytes, box) > 0.02, `another program shows ${box}: ${painted(bytes, box)}`);
   const { texts } = await look(bytes);
-  assert.deepEqual([texts.name, texts.pin, texts.address], ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान\nपटना']);
+  assert.deepEqual([texts.name, texts.pin, texts.address], ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान 🏠\nपटना']);
   await back();
   await isHome();
   await openFile('pdf', id);
   await ready();
-  assert.deepEqual(await values('name', 'pin', 'address'), ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान\nपटना']);
+  assert.deepEqual(await values('name', 'pin', 'address'), ['क्षितिज श्रीवास्तव', '८००००१', 'गांधी मैदान 🏠\nपटना']);
   assert.equal(await status(), 'सेव है');
 });
 
@@ -214,7 +214,8 @@ test('boxes, choices and lists', async () => {
   const now = [true, [false, false, true], 'दिल्ली', 'गया', [1, 2], ['एक बार', 'एक बार']];
   assert.deepEqual(await values('agree', 'paid', 'state', 'town', 'tongues', 'twice'), now);
   const bytes = await save();
-  assert.ok(painted(bytes, [200, 510, 214, 524]) > 0.1 && painted(bytes, [300, 510, 314, 524]) > 0.05 && painted(bytes, [240, 510, 254, 524]) < 0.02, 'another program shows the ticks');
+  const ticks = [[202, 512, 212, 522], [303, 513, 311, 521], [243, 513, 251, 521]].map((box) => painted(bytes, box)); // within their borders
+  assert.ok(ticks[0] > 0.1 && ticks[1] > 0.1 && ticks[2] < 0.02, `another program shows the ticks: ${ticks}`);
   await openFile('pdf', id);
   await ready();
   assert.deepEqual(await values('agree', 'paid', 'state', 'town', 'tongues', 'twice'), now);

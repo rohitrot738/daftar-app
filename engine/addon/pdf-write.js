@@ -27,6 +27,30 @@
 		return signs;
 	}
 
+	const contentsOf = TextBox.GetRichContents;
+	TextBox.GetRichContents = function (isFromPage) { // it cuts such signs also when it makes the text again from what is on the page. This goes into the file
+		const parts = contentsOf.apply(this, arguments);
+		if (!isFromPage || !parts)
+			return parts;
+		const runs = [], content = this.GetDocContent();
+		for (let i = 0; i < content.GetElementsCount(); ++i)
+			for (let k = 0; k < content.GetElement(i).GetElementsCount(); ++k)
+				runs.push(content.GetElement(i).GetElement(k));
+		return parts.map(function (part, i) { return Object.assign({}, part, {"text": withLongSigns(part["text"], runs[i]), "color": part["color"].map(aboveHalf)}); });
+	};
+	function withLongSigns(text, run) {
+		let done = "", rest = text;
+		for (let i = 0; i < run.GetElementsCount(); ++i) {
+			const item = run.GetElement(i), code = item.IsText() ? item.GetCodePoint() : 0, at = 0xFFFF < code ? rest.indexOf(String.fromCharCode(code)) : -1;
+			if (-1 === at)
+				continue;
+			done += rest.slice(0, at) + String.fromCodePoint(code);
+			rest = rest.slice(at + 1);
+		}
+		return done + rest;
+	}
+	const aboveHalf = (part) => Math.min(1, part + 0.001); // x2t cuts off what is behind the point, and 29.999 is no 30 then
+
 	const look = TextBox.CheckInnerShapesProps;
 	TextBox.CheckInnerShapesProps = function () { // without a colour of its own a box is not white: what is below it shows
 		look.call(this);
