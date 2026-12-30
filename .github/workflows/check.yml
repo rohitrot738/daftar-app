@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.0 aa16a83 only=embedded rare compare"
+run-name: "v0.6.0 580e902 only=embedded popup-word clip"
 on:
   push:
     branches: [checks]
@@ -10,4 +10,4 @@ jobs:
     uses: ./.github/workflows/build-apk.yml
     with:
       version: "v0.6.0"
-      only: "embedded rare compare"
+      only: "embedded popup-word clip"

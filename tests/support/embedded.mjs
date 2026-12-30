@@ -66,7 +66,7 @@ export function filesIn(bytes) {
   for (const part of names) {
     const objects = /^(word|ppt\/slides|xl\/worksheets)\/[^/]*\.xml$/.test(part) ? [...xml(part).matchAll(/<(?:\w+:)?(?:OLEObject|oleObj|oleObject) [^>]*>/g)] : [];
     for (const [tag] of new Map(objects.map(([tag]) => [/ r:id="[^"]*"/.exec(tag)?.[0] ?? tag, [tag]])).values()) {
-      const program = / prog(?:ID|Id)="([^"]*)"/.exec(tag)[1], id = / r:id="([^"]*)"/.exec(tag)?.[1];
+      const program = / progId="([^"]*)"/i.exec(tag)[1], id = / r:id="([^"]*)"/.exec(tag)?.[1];
       const link = xml(part.replace(/[^/]*$/, '_rels/$&.rels')).match(new RegExp(`<Relationship [^>]*Id="${id}"[^>]*>`))?.[0] ?? '', name = `${part.split('/')[0]}/${/embeddings\/[^"]*/.exec(link)?.[0]}`, ext = name.split('.').pop();
       const of = types.match(new RegExp(`<Override [^>]*PartName="/${name}"[^>]*>|<Default [^>]*Extension="${ext}"[^>]*>`))?.[0].match(/ContentType="([^"]*)"/)?.[1], content = names.includes(name) ? read(name) : null;
       found.push([program, ext, /\/(\w+)"/.exec(link.match(/Type="[^"]*"/)?.[0] ?? '')?.[1], of, FILES.find(([, , , , one]) => content && Buffer.from(one).equals(Buffer.from(content)))?.[0] ?? `${content?.length} bytes`]);

@@ -211,7 +211,14 @@
 		const style = page.createElement("style");
 		style.textContent = "body {" + (font ? "font-family: '" + font + "';" : "") + (size ? "font-size: " + size + "pt" : "") + "}";
 		page.head.insertBefore(style, page.head.firstChild);
-		return (OWN.test(html) ? Promise.resolve(0) : bringPictures(page)).then(function (missing) {
+		const isOwn = OWN.test(html);
+		if (isOwn) // then the pictures are in `brought`. Addresses of a page that is gone would only be asked for in vain
+			Array.prototype.forEach.call(page.images, function (picture) {
+				const address = picture.getAttribute("src") || "";
+				if (0 === address.indexOf("blob:") && !AscCommon.g_oDocumentUrls.getLocal(address))
+					picture.setAttribute("src", NOTHING);
+			});
+		return (isOwn ? Promise.resolve(0) : bringPictures(page)).then(function (missing) {
 			return {html: page.documentElement.outerHTML, missing: missing};
 		});
 	}

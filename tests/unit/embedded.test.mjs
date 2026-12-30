@@ -13,14 +13,14 @@ test('the files for these tests are as they should be', () => {
 });
 
 for (const type of TYPES) test(`${type}: each file comes back as it was, although all have the same picture`, async () => {
-  const x2t = await loadX2t(), { bin, media, kept } = toEditor(x2t, withFiles(type), type);
-  assert.deepEqual(filesIn(fromEditor(x2t, bin, media, type, JSON.parse(JSON.stringify(kept)))), EXPECTED);
+  const { bin, media, kept } = toEditor(await loadX2t(), withFiles(type), type);
+  assert.deepEqual(filesIn(fromEditor(await loadX2t(), bin, media, type, JSON.parse(JSON.stringify(kept)))), EXPECTED);
 });
 
 test('a file that came with something pasted is known by what is in it', async () => {
-  const x2t = await loadX2t(), { bin, media } = toEditor(x2t, withFiles('slide'), 'slide');
+  const { bin, media } = toEditor(await loadX2t(), withFiles('slide'), 'slide');
   const known = EXPECTED.map((one) => (one[0] === 'Word.Document.8' ? ['Word.Document.8', 'bin', 'oleObject', EXPECTED.find(([, ext]) => ext === 'bin')[3], 'Word.Document.8'] : one));
-  assert.deepEqual(filesIn(fromEditor(x2t, bin, media, 'slide')), known);
+  assert.deepEqual(filesIn(fromEditor(await loadX2t(), bin, media, 'slide')), known);
 });
 
 test('equations of an old Office and files that are not there go the usual way, and a file with nothing in it is not touched', () => {
