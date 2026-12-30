@@ -9,10 +9,11 @@ export function newNames() {
   if (!existsSync(LISTS)) return {};
   const texts = [process.argv[1], ...readdirSync(SUPPORT).filter((file) => file.endsWith('.mjs')).map((file) => new URL(file, SUPPORT))].map((file) => readFileSync(file, 'utf8'));
   const asked = new Set(texts.join('\n').match(/[A-Za-z_$][\w$]*/g));
-  return Object.fromEntries(readdirSync(LISTS).map((file) => {
+  const lists = Object.fromEntries(readdirSync(LISTS).map((file) => {
     const pairs = readFileSync(new URL(file, LISTS), 'utf8').split('\n').map((line) => line.split(':'));
     return [file.split('.')[0], Object.fromEntries(pairs.filter(([name]) => asked.has(name)))];
   }));
+  return { ...lists, pdf: lists.word }; // the same script
 }
 
 /** Runs in the page. Shows `it` and everything that is reached from it under the old names. What goes back into the engine is the thing itself. */

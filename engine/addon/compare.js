@@ -45,7 +45,6 @@
 		const addresses = {};
 		for (const [name, blob] of Object.entries(media))
 			addresses[`media/${name}`] = window.URL.createObjectURL(blob);
-		Daftar["keepFilesOf"](media, addresses);
 		try {
 			const other = read(api, bytes, addresses, isCombining);
 			if (!other)

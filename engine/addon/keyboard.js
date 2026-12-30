@@ -123,7 +123,7 @@
 	/** The text that is open in a shape on a slide or a sheet. */
 	function openShape(api) {
 		const document = !api.wb && api.WordControl.m_oLogicDocument;
-		if (document && document.IsDocumentEditor())
+		if (document && (document.IsDocumentEditor() || api.isPdfEditor())) // nobody writes in a PDF
 			return null;
 		const controller = document ? document.GetCurrentController() : api.wb.getWorksheet().objectRender.controller;
 		return controller ? controller.getTargetDocContent() : null;

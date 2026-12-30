@@ -70,6 +70,7 @@
                 <data android:mimeType="application/vnd.ms-powerpoint.slideshow.macroenabled.12" />
                 <data android:mimeType="application/vnd.ms-powerpoint.template.macroEnabled.12" />
                 <data android:mimeType="application/vnd.ms-powerpoint.template.macroenabled.12" />
+                <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
@@ -110,6 +111,7 @@
                 <data android:mimeType="application/vnd.ms-powerpoint.slideshow.macroenabled.12" />
                 <data android:mimeType="application/vnd.ms-powerpoint.template.macroEnabled.12" />
                 <data android:mimeType="application/vnd.ms-powerpoint.template.macroenabled.12" />
+                <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
