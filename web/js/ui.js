@@ -31,6 +31,8 @@ export function icon(name) {
 }
 
 const shown = []; // questions, sheets and screens, the top one last
+const topmost = () => shown.findLast((dialog) => dialog.open) ?? document.body;
+let message, timer; // see toast()
 
 function show(dialog) {
   // Keys pressed here are not for the document.
@@ -41,6 +43,7 @@ function show(dialog) {
   return new Promise((resolve) => {
     dialog.onclose = () => {
       shown.splice(shown.indexOf(dialog), 1);
+      if (dialog.contains(message)) topmost().append(message); // what was said just before can still be read
       dialog.remove();
       resolve(dialog.returnValue);
     };
@@ -120,12 +123,10 @@ export function closeTopmost() {
   return top !== undefined;
 }
 
-let message, timer;
-
 /** A short message that goes away by itself. */
 export function toast(text) {
   message ??= make('div', { className: 'toast', role: 'status' });
-  const place = shown.findLast((dialog) => dialog.open) ?? document.body; // a dialog covers what is not in it
+  const place = topmost(); // a dialog covers what is not in it
   if (message.parentNode !== place) place.append(message);
   message.textContent = text;
   message.classList.add('shown');

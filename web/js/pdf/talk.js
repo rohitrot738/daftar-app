@@ -7,10 +7,10 @@ import { icon, make, openSheet } from '../ui.js';
 export function createTalk(pdf, writer) {
   const by = () => writer.name || t('writer.unknown');
 
-  /** A field for some words, and the button that takes them. Who has no name yet is asked for it. */
-  function field(name, does, take, value = '') {
+  /** A field for some words, and the button that takes them. Who has no name yet is asked for it when they say something about the file. */
+  function field(name, does, take, value = '', isSaid = true) {
     const words = make('textarea', { rows: 3, maxLength: 4000, value, ariaLabel: name }), yes = make('button', { className: 'button', textContent: does });
-    const own = writer.name ? null : make('input', { type: 'text', maxLength: 100, autocomplete: 'off', ariaLabel: t('tool.writerName') });
+    const own = writer.name || !isSaid ? null : make('input', { type: 'text', maxLength: 100, autocomplete: 'off', ariaLabel: t('tool.writerName') });
     words.oninput = () => { yes.disabled = !words.value.trim(); };
     words.oninput();
     yes.onclick = () => {
@@ -20,12 +20,15 @@ export function createTalk(pdf, writer) {
     return { words, parts: [words, ...(own ? [make('label', {}, t('tool.writerName'), own), make('p', { textContent: t('writer.note') })] : []), yes] };
   }
 
-  /** @param {(text: string) => void} take  gets what was written. Who closes the sheet has nothing to say */
-  function write(name, does, take, value) {
+  /**
+   * @param {(text: string) => void} take  gets what was written. Who closes the sheet has nothing to say
+   * @param {boolean} [isSaid]  it is a comment or a note. Not: it is written on the page itself
+   */
+  function write(name, does, take, value, isSaid) {
     const { words, parts } = field(name, does, (text) => {
       close();
       take(text);
-    }, value);
+    }, value, isSaid);
     const close = openSheet(name, make('div', { className: 'talk' }, make('h2', { textContent: name }), ...parts));
     words.focus();
   }
