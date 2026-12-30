@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.2 df9afc5 android=35"
+run-name: "v0.6.2 f9e2574 android=36"
 on:
   push:
     branches: [checks]
@@ -10,4 +10,4 @@ jobs:
     uses: ./.github/workflows/build-apk.yml
     with:
       version: "v0.6.2"
-      android: "35"
+      android: "36"
