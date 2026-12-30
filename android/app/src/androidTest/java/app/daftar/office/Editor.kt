@@ -124,14 +124,8 @@ class Editor(private val phone: Phone) {
 
     /** When it is out of sight, the finger moves the row or the panel first. */
     private fun reach(element: String, within: String) {
-        var last = emptyList<Double>()
-        var stays = 0 // how often a finger has moved nothing
-        for (turn in 1..150) { // with the largest letters a menu is long
-            val now = box(element)
-            stays = if (now == last) stays + 1 else 0
-            if (stays == 5) break
-            last = now
-            val (left, top, width, height) = now
+        for (turn in 1..40) { // with the largest letters a menu is long
+            val (left, top, width, height) = box(element)
             val (roomLeft, roomTop, roomWidth, roomHeight) = box(within)
             val across = way(left - roomLeft, width, roomWidth)
             val down = way(top - roomTop, height, roomHeight)
@@ -139,11 +133,7 @@ class Editor(private val phone: Phone) {
             phone.drag(roomLeft + (roomWidth - across) / 2, roomTop + (roomHeight - down) / 2, across, down)
             phone.untilDone("$within rests") { val last = box(element); Thread.sleep(200); box(element) == last }
         }
-        throw AssertionError("$element does not come into sight: it is at $last in ${box(within)}, a finger moved nothing $stays times, and this lies there: ${phone.js(BELOW_THE_FINGER)}")
-    }
-
-    private companion object {
-        const val BELOW_THE_FINGER = "[...document.querySelectorAll('#menu .parts')].map((parts) => { const { left, top, width, height } = parts.getBoundingClientRect(); return [parts.scrollTop, parts.scrollHeight, height, ...[0.25, 0.5, 0.75].map((part) => document.elementFromPoint(left + width / 2, top + height * part)?.outerHTML.slice(0, 120))].join(' ') }).join()"
+        throw AssertionError("$element does not come into sight")
     }
 
     /** How far the finger moves so that something of this size, at this place of a room, comes into it. */

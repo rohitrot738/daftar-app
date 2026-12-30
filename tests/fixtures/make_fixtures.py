@@ -4,6 +4,7 @@ usage: make_fixtures.py <output folder>
 
 Also needed, once: msoffcrypto-tool -e -p 1234 sample.docx password.docx
                    soffice --headless --convert-to doc sample.docx  (then rename it to old.doc)
+                   soffice --headless --convert-to pdf sample.docx  (then rename it to hindi.pdf)
 """
 import datetime
 import io
@@ -897,8 +898,47 @@ def hidden(folder):
     document.save(folder / "hidden.docx")
 
 
+def pdfs(path, locked):
+    """Six pages: contents, links to a place in the file and out of it, a page across, and one without text. The same with the password 1234."""
+    from pypdf import PdfReader, PdfWriter
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.pdfgen.canvas import Canvas
+    canvas = Canvas(str(path), pagesize=A4, invariant=1)
+    canvas.setTitle("मासिक रिपोर्ट"), canvas.setAuthor("आशा वर्मा"), canvas.setSubject("Birds"), canvas.setKeywords("river, birds"), canvas.setCreator("make_fixtures.py")
+    width, height = A4
+    chapters = {1: ("Start", 0), 2: ("Birds of the river", 0), 3: ("A page across", 1), 5: ("The end", 0)}
+    lines = {1: ["This report has six pages."], 2: ["The kingfisher sits by the water.", "It waits for a small fish.", "Then it dives."], 3: ["Wide tables fit here."],
+             4: ["Nothing about birds."], 5: ["A Kingfisher again, and one more kingfisher."]}
+    for page in range(1, 7):
+        wide = page == 3
+        canvas.setPageSize(landscape(A4) if wide else A4)
+        top = (width if wide else height) - 90
+        if page in chapters:
+            title, level = chapters[page]
+            canvas.bookmarkPage(f"p{page}", fit="XYZ", left=0, top=top + 40)
+            canvas.addOutlineEntry(title, f"p{page}", level=level)
+            canvas.setFont("Helvetica-Bold", 26)
+            canvas.drawString(72, top, title)
+        canvas.setFont("Helvetica", 18)
+        for i, line in enumerate(lines.get(page, [])):
+            canvas.drawString(72, top - 50 - 40 * i, line)
+        if page == 1:
+            canvas.drawString(72, top - 120, "Go to the end")
+            canvas.linkRect("", "p5", (72, top - 126, 200, top - 100), relative=0, Border="[0 0 0]")
+            canvas.drawString(72, top - 200, "www.example.com")
+            canvas.linkURL("https://www.example.com/birds", (72, top - 206, 220, top - 180), relative=0)
+        if page == 6:
+            canvas.rect(72, 200, 300, 300, fill=1)
+        canvas.showPage()
+    canvas.save()
+    writer = PdfWriter(clone_from=PdfReader(path))
+    writer.encrypt("1234", algorithm="AES-256")
+    writer.write(locked)
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
+    pdfs(folder / "pages.pdf", folder / "locked.pdf")
     word(folder / "sample.docx")
     sheet(folder / "sample.xlsx")
     slides(folder / "sample.pptx")

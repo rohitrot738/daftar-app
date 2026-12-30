@@ -58,6 +58,23 @@ header .button { min-height: 48px; padding: 4px 16px; }
 .popup button:active { background: #2b3a5e; }
 .popup button:focus-visible { outline-color: var(--paper); outline-offset: -5px; }
 
+/* A PDF: the two ends of the chosen text, which a finger can take. The finger's place is larger than what is seen. */
+.handle { position: absolute; width: 48px; height: 48px; touch-action: none; }
+.handle::before { content: ''; position: absolute; width: 22px; height: 22px; background: var(--ink); }
+.handle[data-end=start] { margin-left: -48px; }
+.handle[data-end=start]::before { right: 0; border-radius: 50% 0 50% 50%; }
+.handle[data-end=end]::before { left: 0; border-radius: 0 50% 50% 50%; }
+[data-type=pdf] .tools { justify-content: space-around; }
+.tool[data-tool=page] { font: 600 20px/1.2 var(--sign); }
+/* For reading in the dark: white paper is black, and the colours stay what they are. */
+[data-night] #holder { background: #111; }
+[data-night] #id_viewer { filter: invert(1) hue-rotate(180deg); }
+.contents button { justify-content: space-between; }
+.contents span { overflow-wrap: anywhere; }
+.contents small { flex: none; color: var(--faded); }
+.pages { display: grid; gap: 14px; margin-top: 12px; }
+.pages input[type=range] { padding: 0; border: 0; accent-color: var(--ink); }
+
 /* The buttons: one row that scrolls sideways. The choices of a button are on a strip above it, and the button hangs on that strip like a tab. */
 .tools { --strip: #e6eaee; flex: none; display: flex; min-height: 53px; padding: 2px 4px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }
 #panel { background: var(--strip); }
@@ -245,7 +262,7 @@ button.part:active { background: var(--rule); }
 .sorter .slide[aria-current=true] { color: var(--ink); font-weight: 600; }
 .sorter .slide[aria-current=true] img { outline: 3px solid var(--fold); }
 .sorter .slide.hidden img { opacity: .4; }
-.sorter .slide.lifted { z-index: 1; } /* It still takes the finger: else Android soon finds the list below it, chooses text there, and the finger is gone. */
+.sorter .slide.lifted { z-index: 1; pointer-events: none; }
 .sorter .slide.lifted img { box-shadow: 0 6px 16px #17233f66; }
 .sorter .slide:is(.before, .behind)::after { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 4px; border-radius: 2px; background: var(--ink); }
 .sorter .slide.behind::after { left: auto; right: -8px; }

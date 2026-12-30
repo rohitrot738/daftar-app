@@ -55,6 +55,7 @@ export function openSorter(engine) {
     const { slide, x, y } = down;
     lifted = { slide, x, y, startX: x, startY: y + list.scrollTop, before: null };
     slide.classList.add('lifted');
+    navigator.vibrate?.(20);
     lifted.frame = requestAnimationFrame(follow);
   }
   /** Also while the finger rests: near the edge the list goes on below it. */
@@ -69,8 +70,8 @@ export function openSorter(engine) {
   }
   /** The place that is below the finger now. */
   function aim() {
-    const { slide, x, y } = lifted, target = document.elementsFromPoint(x, y).map((one) => one.closest('.sorter .slide')).find((one) => one && one !== slide);
-    if (target) {
+    const { slide, x, y } = lifted, target = document.elementFromPoint(x, y)?.closest('.sorter .slide');
+    if (target && target !== slide) {
       const box = target.getBoundingClientRect(), isBehind = x > box.left + box.width / 2;
       lifted.before = Number(target.dataset.slide) + (isBehind ? 1 : 0);
       mark(target, isBehind);
