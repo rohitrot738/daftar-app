@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'acorn';
 
-const OURS = 'engine/addon', PAGES = 'web/js/editor';
+const OURS = 'engine/addon', PAGES = ['web/js/editor', 'web/js/pdf'];
 const engine = process.argv[2];
 
 /** @returns {{pointed: Map<string, number>, quoted: Set<string>, own: Set<string>}} pointed: with a line where it is. own: names that the file itself gives */
@@ -29,7 +29,7 @@ function namesOf(path) {
   return found;
 }
 
-const pages = readdirSync(PAGES, { recursive: true }).filter((file) => file.endsWith('.js')).map((file) => readFileSync(`${PAGES}/${file}`, 'utf8')).join('\n');
+const pages = PAGES.flatMap((folder) => readdirSync(folder, { recursive: true }).filter((file) => file.endsWith('.js')).map((file) => readFileSync(`${folder}/${file}`, 'utf8'))).join('\n');
 const asked = new Set(Array.from(pages.matchAll(/\bapi\.([\w$]+)/g), ([, name]) => name)); // by the pages
 
 const known = new Map();
