@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.5 2cc1dfa only=pdf-pages pdf-view pdf-marks pdf-edit pdf-forms slide-view"
+run-name: "v0.6.5 6b89aa7 only=pdf-pages pdf-view pdf-marks pdf-edit pdf-forms slide-view"
 on:
   push:
     branches: [checks]

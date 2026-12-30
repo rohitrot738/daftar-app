@@ -252,7 +252,7 @@ test('the person hears that such a PDF has no password', async () => {
   await count(5);
   await closeSheet();
   await save();
-  assert.deepEqual(inFile((await phone.files())[id], '-upw', '1234').words, FIRST.slice(1));
+  assert.deepEqual(inFile((await phone.files())['ताला.pdf'], '-upw', '1234').words, FIRST.slice(1));
 });
 
 test('when the phone closes the app the pages lie as they were, and afterwards nothing is left of those that are gone', async () => {
