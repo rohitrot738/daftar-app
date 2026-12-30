@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.0 06871e9 chromium=103"
+run-name: "v0.6.0 06871e9 chromium=111"
 on:
   push:
     branches: [checks]
@@ -10,4 +10,4 @@ jobs:
     uses: ./.github/workflows/build-apk.yml
     with:
       version: "v0.6.0"
-      chromium: "103"
+      chromium: "111"
