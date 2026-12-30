@@ -3,7 +3,7 @@ import { createConverter } from '../converter/client.js';
 import { createDrafts } from '../drafts.js';
 import { TYPES } from '../files.js';
 import { getPlatform } from '../platform.js';
-import { addressOf, openFound } from '../opening.js';
+import { openFound } from '../opening.js';
 import { createRecents } from '../recents.js';
 import { createSettings } from '../settings.js';
 import { setLanguage, t } from '../strings.js';
@@ -299,7 +299,7 @@ const line = {
 /** The pens as the person has set them, for all files. */
 const pens = { kept: await settings.get('pens'), keep: (now) => settings.set('pens', now) };
 
-const openOther = (type, file) => leave(() => location.replace(addressOf(type, { file })));
+const openOther = (type, file) => leave(() => location.replace(`?${new URLSearchParams({ type, file })}`));
 
 /** What the menu "file" can do. */
 const fileMenu = () => ({
@@ -312,7 +312,7 @@ const fileMenu = () => ({
     if (await platform.describeFile(id)) openOther(type, id);
     else toast(t('missing', { name }));
   },
-  openNew: (type) => leave(() => location.replace(addressOf(type, { new: 1 }))),
+  openNew: (type) => leave(() => location.replace(`?${new URLSearchParams({ type, new: 1 })}`)),
   openAnother: () => openFound(platform, () => platform.pickFile('document'), (type, { id }) => openOther(type, id), { isTrusted: false }),
   close: () => leave(goHome),
 });
