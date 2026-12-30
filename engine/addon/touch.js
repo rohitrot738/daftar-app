@@ -127,7 +127,7 @@
 	let shift = {x: 0, y: 0}; // how far away that is now
 
 	function follow(delegate, now, clicks) {
-		if (isSheet || delegate.IsNativeViewer()) // a PDF has no keyboard
+		if (isSheet)
 			return;
 		const onScreen = function (file) { return delegate.ConvertCoordsToCursor(file.X, file.Y, file.Page, true); };
 		if (0 === clicks) {

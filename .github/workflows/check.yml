@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.2 dba087a only=pdf-view search pdf"
+run-name: "probe 34a91a3 only=probe"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.2"
-      only: "pdf-view search pdf"
+      version: "probe"
+      only: "probe"
