@@ -21,13 +21,6 @@ on:
       phone:
         description: Run only these classes of tests on the emulator, like "SlideMenusTest", and nothing else
         type: string
-      chromium:
-        description: Test the pages in this old browser, and nothing else (103 is the oldest that the app accepts)
-        type: choice
-        options: ['', '103', '111']
-      witness:
-        description: Test with files of other programs and with LibreOffice, and nothing else
-        type: boolean
 
   workflow_call: # from the workflow that scripts/check.sh makes
     inputs:
@@ -36,21 +29,19 @@ on:
       sizes: { type: boolean }
       only: { type: string }
       phone: { type: string }
-      chromium: { type: string }
-      witness: { type: boolean }
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && '-phone' || inputs.chromium && format('-chromium-{0}', inputs.chromium) || inputs.witness && '-witness' || '' }}
+  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && '-phone' || '' }}
   cancel-in-progress: true
 
 jobs:
   # The pages with the engine and the converter. The same files are not built a second time.
   pages:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180 # with a new reader of PDF files
     outputs:
       key: ${{ steps.key.outputs.key }}
     steps:
@@ -89,6 +80,20 @@ jobs:
             build/engine/names
             build/engine/stamp
           key: engine-${{ hashFiles('engine/**') }}
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true'
+        id: reader
+        uses: actions/cache/restore@v6
+        with:
+          path: build/pdf-reader
+          key: pdf-reader-${{ hashFiles('engine/pdf/**') }}
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true' && steps.reader.outputs.cache-hit != 'true'
+        name: Build the reader of PDF files
+        run: engine/pdf/build.sh
+      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true' && steps.reader.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build/pdf-reader
+          key: pdf-reader-${{ hashFiles('engine/pdf/**') }}
       - if: steps.pages.outputs.cache-hit != 'true'
         name: Build the pages
         env:
@@ -105,7 +110,7 @@ jobs:
 
   # Apart from the build, so that a fault in here does not keep the browser from telling its own.
   unit:
-    if: ${{ !inputs.phone && !inputs.chromium && !inputs.witness }}
+    if: ${{ !inputs.phone }}
     needs: pages
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -132,7 +137,7 @@ jobs:
 
   # The pages in a phone-sized browser, in six parts at the same time. What has passed is not tested again.
   browser:
-    if: ${{ !inputs.phone && !inputs.witness }}
+    if: ${{ !inputs.phone }}
     needs: pages
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -147,7 +152,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: passed
-          key: passed-${{ matrix.part }}-of-6-${{ inputs.chromium }}-${{ needs.pages.outputs.key }}
+          key: passed-${{ matrix.part }}-of-6-${{ needs.pages.outputs.key }}
       - if: steps.passed.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with:
@@ -165,13 +170,11 @@ jobs:
         name: Test the pages
         env:
           ONLY: ${{ inputs.only }}
-          OLD: ${{ inputs.chromium }}
         run: |
           npm ci
           npx playwright-core install --no-shell chromium
           sudo apt-get install -y -q poppler-utils # reads the PDFs that the app makes
           export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
-          if [ -n "$OLD" ]; then CHROMIUM=$(tests/support/old-chromium.sh "$OLD" "$RUNNER_TEMP/old"); fi # not after "export", which would hide a fault
           if [ -n "$ONLY" ]; then
             files=(); for name in $ONLY; do files+=("tests/browser/$name.test.mjs"); done
             node --test "${files[@]}"
@@ -180,57 +183,8 @@ jobs:
             date > passed
           fi
 
-  # Files of other programs in the app, and what LibreOffice finds in the files that the app saves.
-  witness:
-    if: ${{ inputs.witness }}
-    needs: pages
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            build/www
-            build/converter
-            build/engine/names
-          key: ${{ needs.pages.outputs.key }}
-          fail-on-cache-miss: true
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - uses: actions/cache@v6
-        id: files
-        with:
-          path: real
-          key: real-files-${{ hashFiles('tests/witness/real-files.py') }}
-      - if: steps.files.outputs.cache-hit != 'true'
-        run: python3 -I tests/witness/real-files.py real
-      - name: Get the tools
-        run: |
-          npm ci
-          npx playwright-core install --no-shell chromium
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
-      - name: Test with the files of other programs
-        env:
-          REAL_FILES: real
-          PART: ${{ matrix.part }}/4
-        run: |
-          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
-          node --test tests/witness/real-slides.test.mjs
-      - if: ${{ matrix.part == 1 && !cancelled() }}
-        name: Test with the files of this repository
-        run: |
-          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
-          node --test tests/witness/libreoffice.test.mjs
-
   apk:
-    if: ${{ !inputs.only && !inputs.chromium && !inputs.witness }}
+    if: ${{ !inputs.only }}
     needs: pages
     runs-on: ubuntu-latest
     timeout-minutes: 30

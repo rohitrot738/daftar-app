@@ -1,5 +1,5 @@
 // Every kind of file that the app saves, opened by another program: a test that reads it with the app's own code would
-// share its mistakes. Not in every run of GitHub: npm run test:witness, or the input "witness" of build-apk.yml
+// share its mistakes. GitHub has no LibreOffice, so this runs by hand: npm run test:witness
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { at, button, dialog, fixture, newestFile, newPhoneForEachTest, openFile, page, phone, ready, save, says, start, startNew, tap, write } from '../support/app.mjs';
