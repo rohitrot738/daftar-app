@@ -91,7 +91,12 @@ test('a whole section goes to another place, or away, with its slides or without
 
 const small = (i) => page.locator(`.sorter .slide[data-slide="${i}"]`);
 const isLifted = () => page.locator('.sorter .lifted').waitFor(); // later than usual while the pictures are being painted
-const middleOf = async (element) => { const { x, y, width, height } = await element.boundingBox(); return [x + width / 2, y + height / 2, width]; };
+/** Not before the sheet has come to rest: it comes from below. */
+async function middleOf(element) {
+  await page.waitForFunction(() => document.querySelector('.sorter').closest('dialog').getAnimations().length === 0);
+  const { x, y, width, height } = await element.boundingBox();
+  return [x + width / 2, y + height / 2, width, height];
+}
 
 test('all slides small: to one of them, and one to another place', async () => {
   await deck('view', 'एक', 'दो', 'तीन');
@@ -123,6 +128,20 @@ test('a slide that is let go at once lies where the finger was last', async () =
   await small(1).tap(); // and the next tap is one again
   await page.locator('.sorter').waitFor({ state: 'detached' });
   assert.deepEqual(await chosen(), [1]);
+});
+
+test('a slide that is let go between two others goes to the nearest one, and at its own place it stays', async () => {
+  await deck('view', 'एक', 'दो', 'तीन');
+  await use('slidesSmall');
+  const [x, y] = await middleOf(small(2)), [toX, toY, width, height] = await middleOf(small(0));
+  await phone.drag([[x, y]], isLifted, [[toX, toY]], [[x + 5, y + 5]], 200);
+  await phone.wait();
+  assert.deepEqual(await chosen(), [2]);
+  await phone.drag([[x, y]], isLifted, [[toX - width / 4, toY + height / 2 + 3]], 200);
+  await phone.wait();
+  assert.deepEqual(await chosen(), [0]);
+  await page.getByRole('button', { name: 'बंद करें' }).last().tap();
+  assert.deepEqual(await titles(), ['तीन', 'एक', 'दो']);
 });
 
 test('sections fold among the small slides', async () => {
