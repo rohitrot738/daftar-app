@@ -1,5 +1,5 @@
 name: Check
-run-name: "probe e899b66 witness=true"
+run-name: "v0.6.3 0128db5 only=pdf-marks"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "probe"
-      witness: true
+      version: "v0.6.3"
+      only: "pdf-marks"

@@ -4,16 +4,12 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
-import { unzipSync } from '../../web/js/vendor/fflate.js';
 import { back, button, fill, inMenu, lookAtMenus, newestFile, newPhoneForEachTest, openFile, openMenu, page, phone, use } from '../support/app.mjs';
-const look = null, difference = null, explain = null;
-import { pick } from '../support/menu-slide.mjs';
+import { difference, explain, look } from '../support/libreoffice.mjs';
+import { pick, slidesOf } from '../support/menu-slide.mjs';
 
 const { REAL_FILES, PART = '1/1', NAMES } = process.env, [part, parts] = PART.split('/').map(Number);
-const wanted = ['Vertiefung', 'smartart-simple', 'keyframes', 'bug62513', 'bug64693', '2411-Perf', '63200.pptx', '-layouts.pptx', 'WithMaster', 'alterman', 'aptia', 'Maloney', 'table-with-theme', 'tbl-cell', 'cht-point-props', 'with_japanese', 'stress021', 'stress022', 'customGeo', '60810', 'GeomLec1', 'shp-shapes', 'chart-slide-bg', 'bug60993', 'cht-chart-props', 'shp-access-ole', 'minimal-gradient', 'cht-chart-type'];
-const names = readdirSync(REAL_FILES).sort().filter((name) => wanted.some((one) => name.includes(one))).filter((name, i) => i % parts === part - 1);
+const names = readdirSync(REAL_FILES).sort().filter((name, i) => (NAMES ? NAMES.split(' ').some((one) => name.includes(one)) : i % parts === part - 1));
 
 newPhoneForEachTest();
 
@@ -98,7 +94,12 @@ for (const name of names) test(name, async (t) => {
   const { bytes, said } = await save();
   if (said.length) t.diagnostic(`SAID: ${said.join(' / ')}`);
 
-  const parts = Object.entries(unzipSync(bytes)).map(([path, data]) => [path, /\.(xml|rels|vml)$/.test(path) ? Buffer.from(data).toString() : `${data.length} ${createHash('sha1').update(data).digest('hex')}`]);
-  const packed = gzipSync(JSON.stringify(parts)).toString('base64');
-  for (let at = 0; at < packed.length; at += 8000) console.log(`PACK ${name} ${packed.slice(at, at + 8000)}`);
+  const slides = slidesOf(bytes), { xml } = slides.at(-1);
+  assert.equal(slides.length, count + 1);
+  for (const part of ['prst="ellipse"', '<p:timing', '<p:push', '<p:bg>']) assert.ok(xml.includes(part), `${part} is not on the new slide`);
+  const [before, after] = await look([original, bytes], 'pptx'), { gone, added } = difference(before, after);
+  if (gone.length) t.diagnostic(`DIFFERENT: ${explain(gone, added).join('\n')}`);
+  assert.deepEqual(difference(words(before), words(after)).gone, [], 'words are missing');
+  assert.ok(added.some((line) => /ellipse/.test(line)), 'the ellipse is not there');
+  assert.deepEqual(gone, [], 'something is not as it was');
 });
