@@ -79,6 +79,10 @@ test('a line goes below the text or through it, and a comment can come at once',
   await phone.wait(600);
   await phone.hold(...await spot(...WORD));
   await popup('strikeout').tap();
+  await popup('remove').waitFor();
+  await phone.wait(600);
+  await phone.tap(...await spot(300, 700)); // else the menu of the mark lies over the next line
+  await popup('remove').waitFor({ state: 'hidden' });
   await phone.wait(600);
   await phone.hold(...await spot(100, 137));
   await popup('comment').tap();
@@ -149,7 +153,7 @@ test('a finger draws with a pen and a highlighter, and the eraser takes a line a
   assert.ok(Math.abs(first.left - left) < 6 && Math.abs((first.top + first.bottom) / 2 + top - y) < 6, JSON.stringify([first, left, y]));
 
   await tool('eraser').tap();
-  assert.equal(await tool('width-2').count(), 0);
+  await tool('width-2').waitFor({ state: 'detached' });
   await draw([200, 460], [200, 540]);
   assert.deepEqual((await marks()).map(({ color }) => color), ['43A047']);
   await page.locator('#undo').tap();

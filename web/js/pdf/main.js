@@ -160,7 +160,10 @@ async function start() {
   });
 
   let timer, kept = await places.pageOf(file);
-  if (kept) pdf.goTo(Math.min(kept, pdf.count() - 1));
+  if (kept) {
+    pdf.goTo(Math.min(kept, pdf.count() - 1));
+    tools.update();
+  }
   function keepPage() {
     clearTimeout(timer);
     if (kept === pdf.current()) return undefined;

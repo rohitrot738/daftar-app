@@ -279,6 +279,16 @@ test('two fingers zoom', async () => {
   assert.equal(await menu().isVisible(), false);
 });
 
+test('two fingers move the pages, which keep their size', async () => {
+  await openPdf();
+  const where = () => page.evaluate(() => ({ y: window.Asc.editor.getCurScroll().y, zoom: window.Daftar.pdfZoom(window.Asc.editor) })), before = await where();
+  await phone.drag([[150, 600], [250, 600]], [[150, 500], [255, 500]], [[150, 400], [250, 400]], [[150, 300], [245, 300]], 100);
+  await phone.wait();
+  const after = await where();
+  assert.ok(Math.abs(after.y - before.y - 300) < 110, `${before.y} → ${after.y}`); // the first step tells the engine only that they move
+  assert.equal(after.zoom, before.zoom);
+});
+
 test('at night the paper is dark, also the next time', async () => {
   const id = await openPdf();
   const light = async () => page.evaluate(async (picture) => {

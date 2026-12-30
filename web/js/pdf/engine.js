@@ -170,7 +170,8 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
     isModified: () => Daftar.isModified(),
     markSaved: () => Daftar.markSaved(api),
     markUnsaved: () => Daftar.markUnsaved(api),
-    can: () => ({ undo: Boolean(api.asc_getCanUndo()), redo: Boolean(api.asc_getCanRedo()) }),
+    /** @returns {{undo: boolean, redo: boolean}} */
+    can: () => Daftar.canUndoInPdf(api),
     undo: () => change('undoInPdf', false),
     redo: () => change('undoInPdf', true),
     onChange(fn) { tellChange = fn; },

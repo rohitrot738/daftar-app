@@ -63,6 +63,12 @@
 		}
 	}
 
+	/** @returns {{undo: boolean, redo: boolean}} whether there is something to undo, and to do again. The engine allows the second only to those who change text. */
+	Daftar["canUndoInPdf"] = function (api) {
+		const {History: all, LocalHistory: own} = api.DocumentRenderer.getPDFDoc();
+		return {"undo": !!(all.Can_Undo() || own.Can_Undo()), "redo": !!(all.Can_Redo() || own.Can_Redo())};
+	};
+
 	/** @param {boolean} isForward  does again what was undone */
 	Daftar["undoInPdf"] = function (api, isForward) {
 		const doc = api.DocumentRenderer.getPDFDoc();

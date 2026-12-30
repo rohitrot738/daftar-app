@@ -92,6 +92,59 @@
 		return viewer.zoom / viewer.calculateZoomToWidth();
 	};
 
+	/**
+	 * Two fingers move the pages as well as making them larger: what was between them stays between them. As long as they are as far
+	 * from each other as at the beginning, nothing gets larger. The engine never moved the pages, and counted in whole percents.
+	 */
+	const Touches = AscCommon.CMobileTouchManagerBase.prototype;
+	const SLIP = 16; // px between the fingers
+	let pinch = null; // {x, y, room, zoom, next, frame}: the middle between two fingers, how far they were from each other at first, how large the pages were when that changed, and {x, y, room} as it is now
+
+	function follow(touches) {
+		const viewer = touches.Api.DocumentRenderer, {x, y, room} = pinch.next;
+		pinch.frame = 0;
+		if (!pinch.zoom && Math.abs(room - pinch.room) > SLIP) {
+			pinch.zoom = viewer.zoom;
+			pinch.room = room;
+			viewer.fixZoomCoord(pinch.x, pinch.y);
+		}
+		if (pinch.zoom && viewer.zoomCoordinate) {
+			viewer.zoomCoordinate.xShift += x - pinch.x;
+			viewer.zoomCoordinate.yShift += y - pinch.y;
+			viewer.setZoom(Math.max(touches.ZoomValueMin, Math.min(touches.ZoomValueMax, 100 * pinch.zoom * room / pinch.room)) / 100);
+		} else {
+			viewer.scrollToXY(viewer.scrollY + pinch.y - y, viewer.scrollX + pinch.x - x);
+		}
+		pinch.x = x;
+		pinch.y = y;
+	}
+
+	const comeDown = Touches.onTouchStart_renderer;
+	Touches.onTouchStart_renderer = function () {
+		comeDown.apply(this, arguments);
+		const [one, other] = Object.values(this.pointerTouchesCoords), isTwo = AscCommon.MobileTouchMode.Zoom === this.Mode && !!other && !!this.Api.DocumentRenderer;
+		pinch = isTwo ? {x: (one.X + other.X) / 2, y: (one.Y + other.Y) / 2, room: this.ZoomDistance || 1, zoom: 0, next: null, frame: 0} : null;
+		return false;
+	};
+	const move = Touches.onTouchMove_renderer;
+	Touches.onTouchMove_renderer = function (e) {
+		const [one, other] = Object.values(this.pointerTouchesCoords);
+		if (!pinch || !other)
+			return move.apply(this, arguments);
+		AscCommon.stopEvent(e);
+		pinch.next = {x: (one.X + other.X) / 2, y: (one.Y + other.Y) / 2, room: Math.hypot(one.X - other.X, one.Y - other.Y) || 1};
+		// Each finger tells for itself where it is. Between the two they would seem to be further from each other.
+		pinch.frame = pinch.frame || window.requestAnimationFrame(() => { if (pinch && pinch.frame) follow(this); });
+		return false;
+	};
+	const leave = Touches.onTouchEnd_renderer;
+	Touches.onTouchEnd_renderer = function () {
+		if (pinch && pinch.frame)
+			follow(this);
+		pinch = null;
+		return leave.apply(this, arguments);
+	};
+
 	// ---- choosing text ----
 
 	/** A corner of a letter, as px from the upper left corner of the viewer. */
