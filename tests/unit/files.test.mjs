@@ -6,7 +6,8 @@ test('the type comes from the extension, in any case', () => {
   assert.equal(typeOfName('बिल.DOCX'), 'word');
   assert.equal(typeOfName('a.b.xlsx'), 'cell');
   assert.equal(typeOfName('मेरी slides.pptx'), 'slide');
-  assert.equal(typeOfName('x.pdf'), null);
+  assert.equal(typeOfName('x.PDF'), 'pdf');
+  assert.equal(typeOfName('x.txt'), null);
   assert.equal(typeOfName('docx'), null);
 });
 
