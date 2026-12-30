@@ -116,10 +116,12 @@ test('a slide that is let go at once lies where the finger was last', async () =
   await deck('view', 'एक', 'दो', 'तीन');
   await use('slidesSmall');
   const [x, y] = await middleOf(small(2)), [toX, toY, width] = await middleOf(small(0));
-  await phone.drag([[x, y]], 600, [[toX - width / 4, toY]]);
+  await phone.drag([[x, y]], () => page.locator('.sorter .lifted').waitFor(), [[toX - width / 4, toY]]);
   await phone.wait();
   assert.deepEqual(await chosen(), [0]);
-  await page.getByRole('button', { name: 'बंद करें' }).last().tap();
+  await small(1).tap(); // and the next tap is one again
+  await page.locator('.sorter').waitFor({ state: 'detached' });
+  assert.deepEqual(await chosen(), [1]);
 });
 
 test('sections fold among the small slides', async () => {

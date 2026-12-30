@@ -2,7 +2,7 @@
 // control. After the last slide one more tap ends the show. A button in the corner brings the tools: pens, a list of the
 // slides, a black or white screen, the notes with the next slide, and the time.
 import { t } from '../strings.js';
-import { ask, icon, make, openScreen, openSheet, toast } from '../ui.js';
+import { ask, icon, make, neverThrows, openScreen, openSheet, toast } from '../ui.js';
 import { createMediaPlayer } from './media-player.js';
 import { nameOfSlide } from './menus/slide-slides.js';
 import { createShowPen, PENS } from './show-pen.js';
@@ -31,6 +31,7 @@ export function createSlideShow(engine, platform) {
     if (show) return;
     engine.leaveText(); // else the keyboard would come back after the show
     const notes = engine.notes(), slides = make('div', { id: 'show' }), blank = make('div', { id: 'showBlank', hidden: true }), panel = make('div', { id: 'showNotes', hidden: true });
+    neverThrows(slides);
     const bar = make('div', { id: 'showBar', hidden: !rehearses }), corner = make('button', { id: 'showMore', type: 'button', ariaLabel: t('show.tools') }, icon('menu-2'));
     const player = createMediaPlayer(engine.mediaInShow), pen = createShowPen(engine.slideInShow, () => refresh());
     const frame = make('div', {}, slides, player.films, pen.layer, player.bar, blank, panel, corner, bar);

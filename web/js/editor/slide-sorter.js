@@ -45,6 +45,7 @@ export function openSorter(engine) {
   // ---- the finger ----
 
   let down = null; // {slide, x, y, timer} the finger on a slide
+  let isCarried = false; // the last finger has carried a slide: its end is no tap
   let lifted = null; // {slide, x, y, before, frame} the slide that it carries. before: the place where it goes, or null
 
   function mark(target, isBehind) {
@@ -55,7 +56,7 @@ export function openSorter(engine) {
     const { slide, x, y } = down;
     lifted = { slide, x, y, startX: x, startY: y + list.scrollTop, before: null };
     slide.classList.add('lifted');
-    navigator.vibrate?.(20);
+    isCarried = true;
     lifted.frame = requestAnimationFrame(follow);
   }
   /** Also while the finger rests: near the edge the list goes on below it. */
@@ -70,8 +71,8 @@ export function openSorter(engine) {
   }
   /** The place that is below the finger now. */
   function aim() {
-    const { slide, x, y } = lifted, target = document.elementFromPoint(x, y)?.closest('.sorter .slide');
-    if (target && target !== slide) {
+    const { slide, x, y } = lifted, target = document.elementsFromPoint(x, y).map((one) => one.closest('.sorter .slide')).find((one) => one && one !== slide);
+    if (target) {
       const box = target.getBoundingClientRect(), isBehind = x > box.left + box.width / 2;
       lifted.before = Number(target.dataset.slide) + (isBehind ? 1 : 0);
       mark(target, isBehind);
@@ -87,7 +88,6 @@ export function openSorter(engine) {
     mark(null);
     was.slide.classList.remove('lifted');
     was.slide.style.transform = '';
-    list.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); }, { capture: true, once: true }); // the end of this finger is no tap
     setTimeout(() => {
       if (isWanted && was.before !== null) engine.moveSlides([Number(was.slide.dataset.slide)], was.before);
       draw();
@@ -95,6 +95,7 @@ export function openSorter(engine) {
   }
   list.addEventListener('touchstart', ({ touches, target }) => {
     drop(false);
+    isCarried = false;
     const slide = target.closest('.slide'), [{ clientX: x, clientY: y }] = touches;
     if (slide && touches.length === 1) down = { slide, x, y, timer: setTimeout(lift, REST) };
   }, { passive: true });
@@ -113,7 +114,7 @@ export function openSorter(engine) {
   list.addEventListener('contextmenu', (event) => event.preventDefault());
   list.addEventListener('click', ({ target }) => {
     const slide = target.closest('.slide');
-    if (!slide) return;
+    if (!slide || isCarried) return;
     engine.chooseSlides([Number(slide.dataset.slide)]);
     close();
   });

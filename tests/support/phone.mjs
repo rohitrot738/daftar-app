@@ -143,10 +143,10 @@ export async function openPhone(path, { html, context } = {}) {
       await page.waitForTimeout(600);
       await touch('touchEnd', []);
     },
-    /** Fingers that go down one after the other at the places in the first step, move from step to step, and go up. A number: they stay for so many ms. */
+    /** Fingers that go down one after the other at the places in the first step, move from step to step, and go up. A number: they stay for so many ms. A function: they stay until it is done. */
     async drag(first, ...steps) {
       for (let count = 1; count <= first.length; count++) await touch('touchStart', first.slice(0, count));
-      for (const step of steps) await (typeof step === 'number' ? page.waitForTimeout(step) : touch('touchMove', step));
+      for (const step of steps) await (typeof step === 'number' ? page.waitForTimeout(step) : typeof step === 'function' ? step() : touch('touchMove', step));
       await touch('touchEnd', []);
     },
     wait: (ms = 300) => page.waitForTimeout(ms),

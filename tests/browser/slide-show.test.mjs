@@ -241,6 +241,19 @@ test('the light only points, and lines can be thrown away', async () => {
   assert.equal((await drawn()).length, before);
 });
 
+test('right after a quick swipe the next tap counts', async () => {
+  await three();
+  await use('showFirst');
+  assert.equal(await shown(), 0);
+  await phone.drag([[300, 400]], [[200, 400]], [[100, 400]]);
+  await phone.wait(300);
+  await page.locator('#showMore').tap();
+  await phone.wait(100);
+  assert.equal(await page.locator('#showBar').isVisible(), true);
+  assert.equal(await shown(), 1);
+  assert.equal(await back(), true);
+});
+
 test('to a slide out of the list, and a screen that shows nothing', async () => {
   await three();
   await use('showFirst');

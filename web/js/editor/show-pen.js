@@ -1,6 +1,6 @@
 // The pen for the slide show: a layer over the slides that draws, rubs out and points. Its lines belong to the slide on which
 // they were drawn, and nothing of the file changes until the person wants to keep them.
-import { make } from '../ui.js';
+import { make, neverThrows } from '../ui.js';
 import { turnsOf } from './ink-shapes.js';
 
 export const PENS = { showPen: { width: 1.2, faint: 0, colour: 'FF0000' }, showMarker: { width: 7, faint: 50, colour: 'FFFF00' } }; // mm on the slide, percent
@@ -79,8 +79,7 @@ export function createShowPen(slideNow, changed) {
     finger = line = spot = null;
     draw();
   }
-  // Else the browser goes on moving after a quick line, though nothing here can move, and takes the next tap to stop that.
-  layer.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+  neverThrows(layer);
   layer.onpointerdown = (event) => {
     if (finger !== null) return;
     finger = event.pointerId;

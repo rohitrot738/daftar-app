@@ -14,6 +14,14 @@ export function make(tag, properties = {}, ...children) {
   return element;
 }
 
+/**
+ * For what takes fingers but cannot be moved by them. Else the browser lets a finger that goes up in full swing throw the page, though
+ * nothing can move there, and the next tap, wherever it is, only stops that. No click comes from such an element any more.
+ */
+export function neverThrows(element) {
+  element.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+}
+
 export function icon(name) {
   const [svg, use] = ['svg', 'use'].map((tag) => document.createElementNS('http://www.w3.org/2000/svg', tag));
   svg.setAttribute('class', 'icon');
