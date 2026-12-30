@@ -898,7 +898,7 @@ def hidden(folder):
     document.save(folder / "hidden.docx")
 
 
-def pdfs(path, locked):
+def pdfs(path, locked, guarded):
     """Six pages: contents, links to a place in the file and out of it, a page across, and one without text. The same with the password 1234."""
     from pypdf import PdfReader, PdfWriter
     from reportlab.lib.pagesizes import A4, landscape
@@ -931,9 +931,11 @@ def pdfs(path, locked):
             canvas.rect(72, 200, 300, 300, fill=1)
         canvas.showPage()
     canvas.save()
-    writer = PdfWriter(clone_from=PdfReader(path))
-    writer.encrypt("1234", algorithm="AES-256")
-    writer.write(locked)
+    # guarded: anybody may open it, but only who knows the password is meant to change it
+    for file, words in ((locked, ("1234",)), (guarded, ("", "owner"))):
+        writer = PdfWriter(clone_from=PdfReader(path))
+        writer.encrypt(*words, algorithm="AES-256")
+        writer.write(file)
 
 
 def marked_pdf(source, path):
@@ -1003,7 +1005,7 @@ def marked_pdf(source, path):
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
-    pdfs(folder / "pages.pdf", folder / "locked.pdf")
+    pdfs(folder / "pages.pdf", folder / "locked.pdf", folder / "guarded.pdf")
     marked_pdf(folder / "pages.pdf", folder / "marked.pdf")
     word(folder / "sample.docx")
     sheet(folder / "sample.xlsx")

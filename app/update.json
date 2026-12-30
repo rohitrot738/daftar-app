@@ -1,11 +1,11 @@
 {
-  "version": "0.6.2",
-  "code": 602,
-  "size": 37682859,
-  "sha256": "554b957a293849cdff0aa76cb27d40d220ca624def79db7a68282291add53f30",
+  "version": "0.6.3",
+  "code": 603,
+  "size": 37703886,
+  "sha256": "0a43dc8083b2aee671792e603a9836959dd5ea6ec31b90bc3063a0fe73172095",
   "oldestAndroid": 26,
   "notes": {
-    "hi": "PDF फ़ाइलें अब दफ़्तर में ही खुलती हैं: ऐप से, WhatsApp, Gmail और फ़ाइल मैनेजर से। पासवर्ड वाली भी।\nPDF में खोजना, टेक्स्ट चुनकर कॉपी करना, विषय सूची, लिंक, किसी पन्ने पर जाना, रात के रंग, भेजना और प्रिंट।\nफ़ाइल दोबारा खोलने पर वही पन्ना आता है जहाँ आपने छोड़ा था।\nचार्ट के शीर्षक और SmartArt का इमोजी वाला टेक्स्ट बदलने पर अब नहीं बिगड़ता।",
-    "en": "PDF files now open in Daftar: from the app, WhatsApp, Gmail and the file manager, also with a password.\nIn a PDF: search, copy text, contents, links, go to a page, colours for the night, send and print.\nA file opens again at the page where you left it.\nEmoji in titles of charts and in SmartArt stay as they are when the text is changed."
+    "hi": "PDF पर अब निशान लगते हैं: हाइलाइट, अंडरलाइन और काटने की लकीर।\nPDF पर उँगली या स्टाइलस से लिखना, हाइलाइटर पेन और रबर।\nपन्ने पर नोट, और किसी निशान पर टिप्पणी और जवाब। सब उसी PDF में सेव होता है और दूसरे ऐप में भी दिखता है।",
+    "en": "Marks in a PDF: highlight, underline and strike through.\nWrite in a PDF with a finger or a stylus, with a highlighter and an eraser.\nNotes on a page, and comments with answers on a mark. All of it is saved in the PDF and seen in other apps."
   }
 }

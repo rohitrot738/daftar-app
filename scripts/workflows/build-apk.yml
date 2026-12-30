@@ -43,7 +43,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && '-phone' || inputs.chromium && format('-chromium-{0}', inputs.chromium) || inputs.witness && '-witness' || inputs.android && format('-android-{0}', inputs.android) || '' }}
+  group: build-apk-${{ inputs.version }}${{ inputs.only && '-only' || inputs.phone && format('-phone-{0}', inputs.android) || inputs.chromium && format('-chromium-{0}', inputs.chromium) || inputs.witness && '-witness' || inputs.android && format('-android-{0}', inputs.android) || '' }}
   cancel-in-progress: true
 
 jobs:

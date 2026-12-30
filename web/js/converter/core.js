@@ -23,7 +23,7 @@ const EMPTY_PICTURE = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYA
 // and also gives it to those without a name (engine/addon/adapter.js).
 const MISSING = 'image-1.png', MISSING_IN_X2T = [MISSING.length, 0, 0, 0, ...utf16('image-1.jpg')];
 const SVG = utf16('.svg');
-const FOLDERS = ['/working', '/working/media', '/working/fonts', '/working/themes'];
+const FOLDERS = ['/working', '/working/media', '/working/fonts', '/working/themes', '/working/changes'];
 
 // ---- files that are no docx, xlsx or pptx (foreign.js) ----
 
@@ -186,16 +186,30 @@ export function toPdf(x2t, pages, media, fonts) {
   return bytes;
 }
 
+/**
+ * Puts marks into a PDF. All that was in the file stays there as it was, with the new things behind it.
+ * @param {Uint8Array} bytes  the file
+ * @param {Uint8Array} changes  what the engine's Save() gave
+ * @param {string} [password]  that opens the file. It goes on doing that
+ * @returns {Uint8Array} the PDF
+ */
+export function markPdf(x2t, bytes, changes, password = '') {
+  const word = escape(password);
+  const more = `${formats(513, 513)}<m_bFromChanges>true</m_bFromChanges><m_bDontSaveAdditional>true</m_bDontSaveAdditional>${password && `<m_sPassword>${word}</m_sPassword><m_sSavePassword>${word}</m_sSavePassword>`}`;
+  return convert(x2t, bytes, 'file.pdf', 'marked.pdf', { changes, more });
+}
+
 const formats = (from, to) => `<m_nFormatFrom>${from}</m_nFormatFrom><m_nFormatTo>${to}</m_nFormatTo>`;
 
 // What x2t's numbers mean (core/Common/OfficeFileErrorDescription.h).
 const CODES = { 86: 'damaged', 90: 'password', 91: 'wrongPassword', 93: 'memory' };
 
 /** @param {string} more  parameters for x2t, as XML */
-function convert({ FS, ccall }, bytes, from, to, { media = {}, fonts = {}, more = '' } = {}) {
+function convert({ FS, ccall }, bytes, from, to, { media = {}, fonts = {}, changes, more = '' } = {}) {
   for (const folder of FOLDERS) FS.mkdir(folder);
   for (const name in media) FS.writeFile(`/working/media/${name}`, media[name]);
   for (const name in fonts) FS.writeFile(`/working/fonts/${name}.ttf`, fonts[name]);
+  if (changes) FS.writeFile('/working/changes/0', changes);
   FS.writeFile(`/working/${from}`, bytes);
   FS.writeFile('/working/params.xml', `<?xml version="1.0" encoding="utf-8"?>
 <TaskQueueDataConvert xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">

@@ -1,145 +1,215 @@
-// The page of a PDF. Its address says which one: ?type=pdf&file=<id>. The file is only read here, and stays as it is.
-import { ConvertError } from '../converter/error.js';
+// The page of a PDF. Its address says which one: ?type=pdf and file=<id> or draft=<id>.
+import { createConverter } from '../converter/client.js';
+import { createDrafts } from '../drafts.js';
+import { createClip } from '../editor/clip.js';
 import { createFileWork } from '../editor/file-work.js';
 import { openLink } from '../editor/open-link.js';
+import { button, createQuestions, createSaving, statusOf } from '../editor/saving.js';
 import { createSearch } from '../editor/search.js';
-import { PDF, baseName, pdfName } from '../files.js';
-import { PlatformError, getPlatform } from '../platform.js';
+import { createSession } from '../editor/session.js';
+import { getPlatform } from '../platform.js';
 import { createRecents } from '../recents.js';
 import { createSettings } from '../settings.js';
 import { setLanguage, t } from '../strings.js';
-import { ask, askPassword, closeTopmost, icon, make, showTexts, toast } from '../ui.js';
+import { ask, closeTopmost, make, showTexts, toast } from '../ui.js';
+import { createDocument } from './document.js';
 import { openPdf } from './engine.js';
 import { createFingers } from './fingers.js';
+import { OVER, createLooks } from './looks.js';
+import { createPen } from './pen.js';
 import { createPlaces } from './places.js';
-import { openAbout, openContents, openFileSheet, openPages } from './sheets.js';
+import { createPopup } from './popup.js';
+import { openAbout, openContents, openFileSheet, openMarks, openPages } from './sheets.js';
+import { createTalk } from './talk.js';
+import { createTools } from './tools.js';
 
 const $ = (id) => document.getElementById(id);
+const type = 'pdf', query = new URLSearchParams(location.search);
 const goHome = () => location.replace('/index.html');
 
+let session, pdf = null; // pdf: as soon as the file is open
 const platform = await getPlatform();
+function giveUp() {
+  session?.giveUp();
+  goHome();
+}
 platform.onBack(() => { // while the file opens
-  if (!closeTopmost()) goHome();
+  if (!closeTopmost()) giveUp();
   return true;
 });
-platform.onReceived(goHome); // the first page opens it
-const settings = createSettings(platform), places = createPlaces(platform);
+platform.onReceived(giveUp); // the first page opens it
+const settings = createSettings(platform), places = createPlaces(platform), questions = createQuestions(type);
 setLanguage(await settings.get('language'));
 showTexts();
 
-const button = (id) => ({ id, label: t(`button.${id}`) });
-let file, bytes, isLocked = false;
-
-async function askForPassword(wrong) {
-  const { name } = file;
-  const { answer, password } = await askPassword({
-    title: t('password.needed'), text: wrong ? t('password.wrong', { name }) : t('password.needed.text', { name }), buttons: ['open', 'cancel'].map(button),
-  });
-  isLocked = true;
-  return answer === 'open' ? password : null;
+const can = { undo: false, redo: false };
+function showState(state) {
+  const status = statusOf(state);
+  for (const element of document.querySelectorAll('[data-name]')) element.textContent = state.name;
+  $('status').textContent = t(`status.${status}`);
+  $('file').dataset.status = status;
+  Object.assign(can, pdf?.can());
+  for (const id of ['undo', 'redo']) $(id).ariaDisabled = String(!can[id]);
 }
 
-/** @returns {Promise<object|null>} null: it is not open, and the person knows why */
+const { engine, converter } = createDocument(async (bytes, password) => {
+  const askPassword = (wrong) => questions.askPassword({ name: session.state.file?.name ?? $('cover-name').textContent, wrong });
+  pdf = await openPdf({ holder: $('holder'), bytes, password, askPassword });
+  return pdf;
+}, createConverter());
+session = createSession({ type, engine, converter, platform, drafts: createDrafts(platform), recents: createRecents(platform), ...questions });
+
+/** @returns {Promise<{opened: boolean, name?: string, problem?: string|null}>} problem: why not. null: nobody wants it any more */
 async function open() {
-  try {
-    file = await platform.describeFile(new URLSearchParams(location.search).get('file'));
-    if (!file) throw new PlatformError('gone');
-    for (const element of document.querySelectorAll('[data-name]')) element.textContent = baseName(file.name);
-    bytes = await platform.readFile(file.id);
-    return await openPdf({ holder: $('holder'), bytes, askPassword: askForPassword });
-  } catch (error) {
-    if (!(error instanceof ConvertError || error instanceof PlatformError)) console.error(error);
-    await ask({ title: file ? t('notOpened', { name: file.name }) : t('fileNotOpened'), text: t(`open.${error.code ?? 'damaged'}`), buttons: [button('home')] });
-    return null;
-  }
+  if (query.has('draft')) return { opened: await session.openDraft(query.get('draft')), name: session.state.name };
+  const file = await platform.describeFile(query.get('file'));
+  $('cover-name').textContent = file?.name ?? '';
+  if (!file) return { opened: false, problem: 'gone' };
+  return { opened: await session.openFile(file), name: file.name };
 }
 
-function createWork() {
-  const name = baseName(file.name);
-  const itself = async () => ({ name: /\.pdf$/i.test(file.name) ? file.name : pdfName(name), mime: PDF, bytes });
-  const work = createFileWork({ session: { state: { name, problem: null }, as: itself, pdf: itself, forSending: itself }, platform, settled: async () => {} });
-  return {
-    copy: () => work.as('pdf'),
-    send: work.send,
-    print: () => (isLocked ? toast(t('pdf.locked')) : work.print()), // Android's screen for printing cannot ask for the password
+async function start() {
+  const writer = {
+    name: await settings.get('writer') ?? '',
+    rename(name) {
+      writer.name = name;
+      settings.set('writer', name);
+    },
   };
-}
+  let { file } = session.state;
+  const saving = createSaving({
+    type, session, platform, goHome,
+    async onSaved() {
+      file = await platform.describeFile(session.state.file.id) ?? session.state.file;
+      await places.keep(file, pdf.current()); // a file is known by its size, and that is another one now
+    },
+  });
+  const work = createFileWork({ session, platform, settled: saving.settled });
 
-function start(pdf, page, isDark) {
-  if (page) pdf.goTo(Math.min(page, pdf.count() - 1));
-  const work = createWork(), fingers = createFingers(pdf, $('holder'), platform), search = createSearch($('search'), pdf.search, 'pdf');
+  // ---- marks ----
 
-  const tool = (id, label, run, ...content) => {
-    const element = make('button', { className: 'tool', ariaLabel: label, onclick: run }, ...content);
-    element.dataset.tool = id;
-    return element;
-  };
-  const hasContents = pdf.contents().length > 0;
-  const contents = tool('contents', t('pdf.contents'), () => (hasContents ? openContents(pdf) : toast(t('pdf.noContents'))), icon('list'));
-  contents.ariaDisabled = String(!hasContents);
-  const place = tool('page', t('pdf.goTo'), () => openPages(pdf)), look = tool('fit', '', changeFit), night = tool('night', '', changeNight);
-  $('toolbar').append(contents, place, look, night, tool('send', t('button.send'), work.send, icon('share')));
+  const looks = await createLooks(settings), talk = createTalk(pdf, writer), clip = createClip(platform);
+  async function copy() {
+    const text = pdf.chosenText();
+    if (!text) return toast(t('pdf.noText'));
+    const html = make('p', { textContent: text }).outerHTML.replaceAll('\n', '<br>');
+    try {
+      if (!await clip.copy({ text, html, page: html, pictures: {} })) toast(t('copied'));
+      pdf.chooseNothing();
+    } catch {
+      toast(t('notCopied'));
+    }
+  }
+  const comment = () => talk.write(t('tool.comment'), t('tool.commentMake'), (text) => {
+    const [id] = pdf.markChosen('highlight', looks.colourOf('highlight'), OVER, talk.by(), text);
+    pdf.chooseNothing();
+    touch(id ?? null);
+  });
+  const popup = createPopup(pdf, $('holder'), { copy, comment, talk: talk.open }, looks, talk.by), pen = createPen(pdf, $('holder'), looks.pen, talk.by);
+  function touch(id) {
+    popup.take(id);
+    fingers.update();
+  }
+  function tap(x, y) {
+    if (tools.isPlacing()) {
+      const place = pdf.placeAt(x, y);
+      if (!place) return;
+      tools.place(false);
+      talk.write(t('pdf.note'), t('pdf.noteMake'), (text) => pdf.addNote(place.page, place.x, place.y, text, talk.by()));
+      return;
+    }
+    const id = pdf.markAt(x, y), isNote = id && pdf.marks().find((mark) => mark.id === id)?.kind === 'note';
+    touch(isNote ? null : id);
+    if (isNote) talk.open(id);
+  }
+  const fingers = createFingers(pdf, $('holder'), popup, tap);
+  function goToMark(id) {
+    pdf.goToMark(id);
+    touch(id);
+  }
 
-  let isWhole = false; // the whole page is seen
-  function showFit() {
-    look.ariaLabel = isWhole ? t('pdf.fitWidth') : t('pdf.fitPage');
-    look.replaceChildren(isWhole ? icon('arrow-autofit-width') : icon('arrow-autofit-height'));
-  }
-  function changeFit() {
-    isWhole = !isWhole;
-    pdf.fit(isWhole ? 'page' : 'width');
-    showFit();
-  }
-  function showNight() {
-    document.documentElement.toggleAttribute('data-night', isDark);
-    night.ariaLabel = isDark ? t('pdf.day') : t('pdf.night');
-    night.replaceChildren(isDark ? icon('sun') : icon('moon'));
-  }
-  function changeNight() {
-    isDark = !isDark;
-    showNight();
-    settings.set('pdfNight', isDark);
-  }
-  showFit();
+  // ---- the page ----
+
+  const search = createSearch($('search'), pdf.search, type);
+  let isWhole = false, isDark = Boolean(await settings.get('pdfNight')); // isWhole: the whole page is seen
+  const showNight = () => document.documentElement.toggleAttribute('data-night', isDark);
   showNight();
+  const tools = createTools($('toolbar'), {
+    pdf, looks, pen,
+    /** Nothing stays chosen while somebody draws. */
+    begin() {
+      fingers.close();
+      pdf.chooseNothing();
+    },
+    search: search.open,
+    marks: () => (pdf.marks().length ? openMarks(pdf, goToMark) : toast(t('pdf.noMarks'))),
+    contents: () => openContents(pdf),
+    page: () => openPages(pdf),
+    isWhole: () => isWhole,
+    fit() {
+      isWhole = !isWhole;
+      pdf.fit(isWhole ? 'page' : 'width');
+    },
+    isDark: () => isDark,
+    night() {
+      isDark = !isDark;
+      showNight();
+      settings.set('pdfNight', isDark);
+    },
+    send: work.send,
+  });
 
-  let timer, kept = page;
+  let timer, kept = await places.pageOf(file);
+  if (kept) {
+    pdf.goTo(Math.min(kept, pdf.count() - 1));
+    tools.update();
+  }
   function keepPage() {
     clearTimeout(timer);
     if (kept === pdf.current()) return undefined;
     kept = pdf.current();
     return places.keep(file, kept);
   }
-  const showPage = () => { place.textContent = `${pdf.current() + 1}/${pdf.count()}`; };
-  showPage();
   pdf.onPage(() => {
-    showPage();
+    tools.update();
     clearTimeout(timer);
     timer = setTimeout(keepPage, 500);
   });
-  pdf.onLink((address) => openLink(platform, address));
+  pdf.onLink((address) => tools.isPlacing() || openLink(platform, address));
+  pdf.onFault(saving.openAgain);
 
   async function leave() {
     await keepPage();
-    goHome();
+    return saving.leave(goHome);
   }
-  $('status').textContent = t('status.viewing');
+  session.onState((state) => {
+    showState(state);
+    fingers.update();
+  });
+  showState(session.state);
+  for (const id of ['undo', 'redo']) $(id).onclick = () => can[id] && pdf[id]();
+  $('save').onclick = saving.save;
   $('back').onclick = leave;
-  $('file').onclick = () => openFileSheet(baseName(file.name), work, () => openAbout(pdf, file));
-  $('find').onclick = search.open;
+  $('file').onclick = () => openFileSheet(session.state.name, {
+    copy: saving.saveCopy, send: work.send,
+    print: () => (pdf.password() ? toast(t('pdf.locked')) : work.print()), // Android's screen for printing cannot ask for the password
+  }, () => openAbout(pdf, file));
   platform.onBack(() => {
-    if (!closeTopmost() && !search.close() && !fingers.close()) leave();
+    if (!closeTopmost() && !search.close() && !tools.back() && !fingers.close()) leave();
     return true;
   });
   platform.onReceived(leave);
-  platform.onPause(keepPage);
+  platform.onPause(() => {
+    keepPage();
+    session.backup();
+  });
   $('cover').hidden = true;
 }
 
-const pdf = await open();
-if (pdf) {
-  if (!file.passing) await createRecents(platform).add(file, 'pdf').catch(() => {});
-  start(pdf, await places.pageOf(file), Boolean(await settings.get('pdfNight')));
+const { opened, name, problem = session.state.problem } = await open();
+if (opened) {
+  await start();
 } else {
+  if (problem) await ask({ title: name ? t('notOpened', { name }) : t('fileNotOpened'), text: t(`open.${problem}`), buttons: [button('home')] });
   goHome();
 }

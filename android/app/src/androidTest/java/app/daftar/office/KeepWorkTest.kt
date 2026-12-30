@@ -37,6 +37,7 @@ class KeepWorkTest {
         editor.startNew("word")
         editor.tapText()
         phone.write("अधूरा ")
+        phone.untilDone("the word and its space are there") { phone.seenByKeyboard.first == "अधूरा |" } // what a keyboard sends is on its way for a moment
         val before = phone.activity
         phone.onMain { before.recreate() }
         phone.until("the new screen") { phone.activity !== before && phone.activity.hasWindowFocus() }
