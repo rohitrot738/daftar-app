@@ -17,6 +17,7 @@
 [data-type=word] { --cover: #8dbdeb; --fold: #6fa3d6; }
 [data-type=cell] { --cover: #9bd08b; --fold: #7ab869; }
 [data-type=slide] { --cover: #f6cb4f; --fold: #dcab22; }
+[data-type=pdf] { --cover: #dfb68d; --fold: #c5966a; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { height: 100%; }
