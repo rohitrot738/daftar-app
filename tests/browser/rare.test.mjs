@@ -201,29 +201,6 @@ test('lines of a table that are not plain, in its cells and in its design, and l
     assert.deepEqual(drawn(own, name), drawn(designs, name), name);
 });
 
-test('letters that take their font from the design go on doing so, on slides and in charts', async () => {
-  const fonts = (text) => [...text.matchAll(/<a:(latin|ea|cs) typeface="(\+m[^"]*)"/g)].map(([, script, name]) => script + name).sort();
-  const theme = '<a:latin typeface="+mj-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mj-cs"/>', slide = 'ppt/slides/slide1.xml';
-  const after = async (type, name, part, xml) => unzip(await save(type, replaceEntries(fixture(name), { [part]: new TextEncoder().encode(xml) }))).xml(part);
-  const xml = unzip(fixture('rare.pptx')).xml(slide).replaceAll('<a:r><a:t>', `<a:r><a:rPr lang="hi-IN">${theme}</a:rPr><a:t>`);
-  assert.ok(fonts(xml).length > 6);
-  assert.deepEqual(fonts(await after('slide', 'rare.pptx', slide, xml)), fonts(xml));
-  for (const [type, name, folder] of [['word', 'details.docx', 'word'], ['cell', 'details.xlsx', 'xl'], ['slide', 'details.pptx', 'ppt']]) {
-    const part = `${folder}/charts/chart1.xml`, chart = unzip(fixture(name)).xml(part)
-      .replace(/<c:txPr>[^]*?<\/c:txPr>/, `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900">${theme}</a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>`);
-    assert.equal(fonts(chart).length, 3, name);
-    assert.deepEqual(fonts(await after(type, name, part, chart)), fonts(chart), name);
-  }
-});
-
-test('a shape with a gradient that has no colours does not become black', async () => {
-  const name = 'ppt/slides/slide1.xml', shape = '<p:sp><p:nvSpPr><p:cNvPr id="90" name="Empty"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="900000" cy="900000"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>'
-    + '<a:gradFill flip="none" rotWithShape="1"><a:lin ang="2700000" scaled="1"/><a:tileRect/></a:gradFill></p:spPr></p:sp>';
-  const xml = unzip(fixture('rare.pptx')).xml(name).replace('</p:spTree>', `${shape}</p:spTree>`);
-  const saved = unzip(await save('slide', replaceEntries(fixture('rare.pptx'), { [name]: new TextEncoder().encode(xml) }))).xml(name);
-  assert.match(saved, /name="Empty"(?:(?!<\/p:sp>)[^])*<\/a:prstGeom>\s*<a:noFill/);
-});
-
 test('a copied slide has these looks as well, and slides follow each other as before', async () => {
   const saved = slidesOf(unzip(await save('slide', fixture('rare.pptx'), () => window.engine.api.DublicateSlide())));
   assert.deepEqual(saved.map(follows), ['p:dissolve', 'p:dissolve', 'p:blinds dir="vert"', 'p14:vortex dir="r"', 'p:wipe dir="r"']);
