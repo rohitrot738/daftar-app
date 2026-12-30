@@ -163,7 +163,7 @@ test('a finger draws with a pen and a highlighter, and the eraser takes a line a
   await back(); // no more drawing
   await tool('draw').waitFor();
   await save();
-  assert.deepEqual(await look(await newestFile()), { pages: 6, marks: 4, texts: {} }); // two of them links
+  assert.deepEqual(await look(await newestFile()), { pages: 6, marks: 4 }); // two of them links
   await openFile('pdf', id);
   await ready();
   assert.equal((await marks()).length, 2);
@@ -253,7 +253,7 @@ test('what is not saved comes back after the app was closed, also twice', async 
   await ready();
   assert.deepEqual((await inShort()).map(([kind]) => kind), ['highlight', 'underline']);
   await save();
-  assert.deepEqual(await look(await newestFile()), { pages: 6, marks: 4, texts: {} });
+  assert.deepEqual(await look(await newestFile()), { pages: 6, marks: 4 });
   assert.equal(Object.keys(await phone.files()).length, 1);
   await back();
   await isHome();
@@ -295,7 +295,7 @@ test('a signed file stays as it is, and the marks go into a copy', async () => {
   const files = await phone.files();
   assert.equal(Object.keys(files).length, 2);
   assert.ok(Buffer.from(files[NAME]).equals(signed));
-  assert.deepEqual(await look(await newestFile()), { pages: 6, marks: 3, texts: {} });
+  assert.deepEqual(await look(await newestFile()), { pages: 6, marks: 3 });
 });
 
 test('a file that nobody may write to gets a copy', async () => {
@@ -324,7 +324,7 @@ test('a file with a password is saved with it, also after the app was closed', a
   await save();
   const bytes = await newestFile();
   assert.equal(await look(bytes), null);
-  assert.deepEqual(await look(bytes, '1234'), { pages: 6, marks: 3, texts: {} });
+  assert.deepEqual(await look(bytes, '1234'), { pages: 6, marks: 3 });
 });
 
 test('a file that asks not to be changed opens, and nothing is lost in it', async (t) => {
@@ -336,7 +336,7 @@ test('a file that asks not to be changed opens, and nothing is lost in it', asyn
   const said = await Promise.race([message('सेव हो गई').then(() => 'saved'), dialog().waitFor().then(() => dialog().innerText())]);
   const found = await look(await newestFile());
   t.diagnostic(JSON.stringify({ said, found }));
-  assert.deepEqual(found, { pages: 6, marks: 3, texts: {} });
+  assert.deepEqual(found, { pages: 6, marks: 3 });
 });
 
 test('a marked file is sent with its marks, saved or not', async () => {
@@ -348,6 +348,6 @@ test('a marked file is sent with its marks, saved or not', async () => {
   await tool('send').tap();
   await page.waitForFunction(() => window.daftarSent);
   const sent = Buffer.from(await page.evaluate(() => window.daftarSent.bytes.toBase64()), 'base64');
-  assert.deepEqual(await look(sent), { pages: 6, marks: 3, texts: {} });
+  assert.deepEqual(await look(sent), { pages: 6, marks: 3 });
   assert.equal(await status(), 'सेव नहीं हुई');
 });

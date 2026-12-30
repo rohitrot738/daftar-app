@@ -78,47 +78,6 @@ header .button { min-height: 48px; padding: 4px 16px; }
 .said p { grid-column: 1; margin: 2px 0 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .said small { grid-column: 1 / -1; }
 .said .icon-button { grid-row: 2; }
-.popup.rows .icon-button:disabled { opacity: .4; }
-
-/* A form in a PDF: the field that is filled in now, and the sheet for it. The page stays to be seen above that. */
-.here { position: absolute; border-radius: 2px; box-shadow: 0 0 0 3px var(--fold), 0 0 0 5px var(--ink); pointer-events: none; }
-.sheet.over::backdrop { background: rgb(23 35 63 / .15); }
-.field h2 { margin-bottom: 10px; }
-.field .line { display: flex; gap: 4px; }
-.field .line > :first-child { flex: 1; min-width: 0; }
-.field .mistake { margin-top: 8px; font-weight: 600; }
-.hint { margin-top: 8px; color: var(--faded); }
-.day { position: relative; flex: none; border-radius: 50%; }
-.day input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.day input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
-.options { max-height: 45vh; margin-bottom: 0; overflow-y: auto; }
-.options button { justify-content: space-between; }
-.options .icon { visibility: hidden; color: inherit; }
-.options [aria-pressed=true] { font-weight: 600; }
-.options [aria-pressed=true] .icon { visibility: visible; }
-.ways { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
-.ways .button { flex: 1; width: auto; margin: 0 0 0 8px; }
-.ways :disabled, .signing :disabled { opacity: .4; }
-
-/* What was written or drawn on a page, while it is chosen. A finger takes it a little beside it, too. */
-.frame { position: absolute; box-shadow: 0 0 0 2px var(--ink); touch-action: none; }
-.frame::before { content: ''; position: absolute; inset: -12px; }
-.frame canvas { position: absolute; inset: 0; visibility: hidden; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }
-.frame.held canvas { visibility: visible; }
-[data-night] .frame { box-shadow: 0 0 0 2px var(--fold); }
-[data-night] .frame canvas { mix-blend-mode: normal; opacity: .6; filter: invert(1) hue-rotate(180deg); }
-.knob { position: absolute; right: -36px; bottom: -36px; width: 48px; height: 48px; }
-.knob::before { content: ''; position: absolute; top: 1px; left: 1px; width: 22px; height: 22px; border: 2px solid var(--paper); border-radius: 50%; background: var(--ink); }
-
-/* Writing a signature: the pad is a slip of paper with a line to sign on. */
-.pad { display: block; width: 100%; height: 170px; margin-top: 12px; border: 1.5px solid var(--faded); border-radius: 6px; background: linear-gradient(var(--rule), var(--rule)) center bottom 40px / calc(100% - 40px) 2px no-repeat var(--paper); touch-action: none; }
-.signing .ways .icon-button:last-child { margin-left: auto; }
-.keep { display: flex; align-items: center; gap: 12px; min-height: 48px; }
-.sheet .keep input { flex: none; width: 24px; height: 24px; min-height: 0; accent-color: var(--ink); }
-.signs { margin-top: 12px; }
-.signs > div { display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
-.signs button:first-child { flex: 1; min-width: 0; min-height: 72px; padding: 8px 0; border: 0; background: none; text-align: left; }
-.signs canvas { display: block; max-width: 100%; max-height: 64px; }
 .tool[data-tool=page] { font: 600 20px/1.2 var(--sign); }
 /* For reading in the dark: white paper is black, and the colours stay what they are. */
 [data-night] #holder { background: #111; }

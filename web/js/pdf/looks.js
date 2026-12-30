@@ -8,8 +8,6 @@ const OVER_TEXT = ['yellow', 'green', 'blue', 'pink', 'red'], OF_LINES = ['black
 /** @param {boolean} isOver  it lies over the text, which must stay readable @returns {{color: string, name: string}[]} */
 export const coloursFor = (isOver) => (isOver ? OVER_TEXT : OF_LINES).map((id) => ({ color: COLOURS[id], name: t(`colour.${id}`) }));
 
-export const SIGN_COLOURS = [{ color: '1A237E', name: () => t('colour.blue') }, { color: COLOURS.black, name: () => t('colour.black') }];
-
 export const OVER = 0.4; // so much of the colour covers what is below
 const WIDTHS = { pen: [1, 2, 4], marker: [8, 14, 20] }; // points
 const MARKS = { highlight: COLOURS.yellow, underline: COLOURS.red, strikeout: COLOURS.red };
@@ -25,14 +23,8 @@ export const widthsFor = (tool) => [t('pdf.thin'), t('pdf.middle'), t('pdf.thick
   },
 }));
 
-const TEXT = { size: 12, color: COLOURS.black }; // size: points
-const SIZES = [6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64];
-
-/** The next size of letters. @param {number} way  1: larger, -1: smaller */
-export const nextSize = (size, way) => (way > 0 ? SIZES.find((one) => one > size) : SIZES.findLast((one) => one < size)) ?? size;
-
 export async function createLooks(settings) {
-  const marks = { ...MARKS, ...await settings.get('pdfMarks') }, pens = { ...PENS, ...await settings.get('pdfPens') }, text = { ...TEXT, ...await settings.get('pdfText') };
+  const marks = { ...MARKS, ...await settings.get('pdfMarks') }, pens = { ...PENS, ...await settings.get('pdfPens') };
   return {
     /** @param {string} kind  of a mark */
     colourOf: (kind) => marks[kind],
@@ -40,12 +32,6 @@ export async function createLooks(settings) {
       if (!(kind in marks)) return;
       marks[kind] = color;
       settings.set('pdfMarks', marks);
-    },
-    /** What is written on a page: {size, color}. */
-    text,
-    changeText(changes) {
-      Object.assign(text, changes);
-      settings.set('pdfText', text);
     },
     /** tool: 'pen', 'marker' or 'eraser' */
     pens,

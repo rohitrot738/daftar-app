@@ -9,7 +9,7 @@ const NEAR_EDGE = 40, STEP = 12; // px: there the pages move on under a handle, 
 
 /**
  * @param {object} popup  see popup.js
- * @param {(x: number, y: number) => boolean} tap  a single one. Whether it was for something: people tick boxes that are close to each other fast
+ * @param {(x: number, y: number) => void} tap  a single one
  */
 export function createFingers(pdf, holder, popup, tap) {
   const handles = Object.fromEntries(['start', 'end'].map((end) => {
@@ -95,7 +95,7 @@ export function createFingers(pdf, holder, popup, tap) {
   let last = null; // the first one of two taps
 
   function down(event) {
-    if (popup.element.contains(event.target) || event.target.closest('.handle, .frame')) return;
+    if (popup.element.contains(event.target) || event.target.className === 'handle') return;
     clearTimeout(finger?.timer);
     if (!event.isPrimary) { // two fingers zoom
       if (finger) finger.hasMoved = true;
@@ -128,10 +128,7 @@ export function createFingers(pdf, holder, popup, tap) {
     if (isLong) return;
     const isSecond = last && at.since - last.since < TWICE + 100 && Math.hypot(at.x - last.x, at.y - last.y) < BESIDE;
     last = isSecond ? null : at;
-    setTimeout(() => { // the engine hears of the finger after us
-      if (isSecond) pdf.zoomAt(at.x, at.y);
-      else if (tap(at.x, at.y)) last = null;
-    });
+    setTimeout(() => (isSecond ? pdf.zoomAt(at.x, at.y) : tap(at.x, at.y))); // the engine hears of the finger after us
   }
 
   // A finger that goes up in full swing would throw the page, and the next tap would only stop that, see neverThrows() in ui.js. The
