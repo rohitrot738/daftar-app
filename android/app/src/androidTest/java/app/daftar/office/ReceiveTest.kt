@@ -92,9 +92,9 @@ class ReceiveTest {
 
         repeat(3) { phone.drag(x, y + 300, 0.0, -250.0) }
         phone.untilDone("the next pages") { page() != "1/6" }
-        phone.tap("[data-tool=night]")
+        editor.tool("night")
         phone.picture("a PDF at night")
-        phone.tap("[data-tool=night]")
+        editor.tool("night")
         phone.tap("#back")
         phone.untilHome()
         assertArrayEquals(phone.sample("pages.pdf"), phone.read(file))

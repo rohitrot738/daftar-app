@@ -184,8 +184,7 @@ test('what the form does not take is said, and the field stays as it was', async
   await dialog().locator('input[type=date]').fill('1994-08-05');
   assert.equal(await input().inputValue(), '05/08/1994');
   await back();
-  await dialog().waitFor({ state: 'detached' });
-  assert.deepEqual(await values('born'), ['05/08/1994']);
+  await soon(() => values('born'), ['05/08/1994']);
 });
 
 test('boxes, choices and lists', async () => {
