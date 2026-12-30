@@ -1,4 +1,4 @@
-// The bar for finding and replacing. It takes the place of the head and the buttons: the keyboard needs the room.
+// The bar for finding, and for replacing where something can change. It takes the place of the head and the buttons: the keyboard needs the room.
 import { t } from '../strings.js';
 import { icon, make, toast } from '../ui.js';
 
@@ -7,7 +7,7 @@ const NEXT = 1, PREVIOUS = -1, HERE = 0;
 /**
  * @param {HTMLElement} bar  an empty element
  * @param {'word'|'cell'|'slide'} type
- * @param {() => string|undefined} whyNot  the reason why nothing can be replaced now
+ * @param {() => string|undefined} [whyNot]  the reason why nothing can be replaced now. Without it nothing ever can
  */
 export function createSearch(bar, engine, type, whyNot) {
   let isReplacingAll = false;
@@ -27,7 +27,7 @@ export function createSearch(bar, engine, type, whyNot) {
   const isOn = (button) => button.ariaPressed === 'true';
 
   const capitals = choice(t('search.capitals')), whole = choice(type === 'cell' ? t('search.cell') : t('search.word'));
-  const choices = make('div', { hidden: true }, capitals, whole);
+  const choices = make('div', { hidden: Boolean(whyNot) }, capitals, whole);
   const more = small(t('search.choices'), icon('adjustments-horizontal'), () => {
     choices.hidden = !choices.hidden;
     more.ariaExpanded = String(!choices.hidden);
@@ -36,7 +36,7 @@ export function createSearch(bar, engine, type, whyNot) {
   bar.append(
     make('div', {}, small(t('back'), icon('arrow-left'), close), field, place,
       small(t('search.previous'), icon('chevron-up'), () => go(PREVIOUS)), small(t('search.next'), icon('chevron-down'), () => go(NEXT))),
-    make('div', {}, more, other, wide(t('search.replace'), () => replace(false)), wide(t('search.all'), () => replace(true))),
+    ...(whyNot ? [make('div', {}, more, other, wide(t('search.replace'), () => replace(false)), wide(t('search.all'), () => replace(true)))] : []),
     choices,
   );
 
@@ -49,7 +49,7 @@ export function createSearch(bar, engine, type, whyNot) {
   other.onkeydown = onEnter(() => replace(false));
 
   engine.onPlace(tell);
-  engine.onReplaced((count) => {
+  if (whyNot) engine.onReplaced((count) => {
     if (!isReplacingAll) return find(NEXT, true); // a sheet does not go on by itself
     isReplacingAll = false;
     toast(t('search.replaced', { count }));
