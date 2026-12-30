@@ -7,7 +7,7 @@ import { escape } from './office.js';
 import { attributesOf, TAG, takeApart } from './xml.js';
 import { readDirectory, rewrite, unpack } from './zip.js';
 
-const DESIGN = /\/theme\/theme\d+\.xml$/, PRESENTATION = 'ppt/presentation.xml', WORKBOOK = 'xl/workbook.xml', CHART = /\/charts\/chart\d+\.xml$/, BEHIND = /^ppt\/(slideLayouts|slideMasters|notesSlides|diagrams)\/_rels\//;
+const DESIGN = /\/theme\/theme\d+\.xml$/, PRESENTATION = 'ppt/presentation.xml', WORKBOOK = 'xl/workbook.xml', TABLES = 'ppt/tableStyles.xml', CHART = /\/charts\/chart\d+\.xml$/, BEHIND = /^ppt\/(slideLayouts|slideMasters|notesSlides|diagrams)\/_rels\//;
 const DIAGRAM = /^(word|xl|ppt)\/diagrams\/drawing\d+\.xml$/, WITH_FRAMES = /^(ppt\/(slides|slideLayouts|slideMasters)|xl\/drawings)\/\w+\.xml$/;
 export const MAPS = 'xl/xmlMaps.xml';
 const SLIDE = /^ppt\/slides\/slide\d+\.xml$/, MEDIA = /^ppt\/media\/.+\.(\w+)$/, TYPES = '[Content_Types].xml';
@@ -21,6 +21,7 @@ const SLIDE = /^ppt\/slides\/slide\d+\.xml$/, MEDIA = /^ppt\/media\/.+\.(\w+)$/,
  * @property {string[]} [veryHidden] the names of its sheets that Excel does not offer to show, as they are in the XML
  * @property {Group[]} [sections] of a presentation
  * @property {Group[]} [shows] of a presentation, that hold only some of its slides, perhaps in another order
+ * @property {{usual: string, all: {id: string, xml: string}[]}} [tables] the designs of its tables, and which one new tables get
  *
  * @typedef {{name: string, id: string, slides: number[]}} Group slides: their places in the presentation
  */
@@ -37,6 +38,8 @@ export function keep(bytes) {
       const xml = read(), settings = settingsOf(xml, SETTINGS[entry.name]);
       if (settings) kept.settings[entry.name] = settings;
       if (entry.name === PRESENTATION) Object.assign(kept, groupsOf(xml));
+    } else if (entry.name === TABLES) {
+      kept.tables = tablesOf(read());
     } else if (entry.name === MAPS) {
       kept.maps = read();
     } else if (entry.name === WORKBOOK) {
@@ -53,7 +56,7 @@ export function putBack(bytes, kept = { designs: [], settings: {} }) {
   const names = readDirectory(bytes).map(({ name }) => name), hasDiagrams = names.some((name) => DIAGRAM.test(name));
   const media = new Set(names.map((name) => MEDIA.exec(name)?.[1].toLowerCase()).filter((ending) => ending in MEDIA_TYPES));
   return rewrite(bytes, (name) => {
-    const put = DESIGN.test(name) ? putFonts : name in SETTINGS ? putSettings : name === WORKBOOK ? putIntoBook : name === MAPS ? putMaps : CHART.test(name) ? tidyChart
+    const put = DESIGN.test(name) ? putFonts : name in SETTINGS ? putSettings : name === WORKBOOK ? putIntoBook : name === MAPS ? putMaps : name === TABLES ? putTables : CHART.test(name) ? tidyChart
       : BEHIND.test(name) ? tidyLinks : DIAGRAM.test(name) ? tidyDiagram : hasDiagrams && WITH_FRAMES.test(name) ? tidyFrames : null;
     if (media.size && name === TYPES) return (xml) => tidyTypes(xml, media);
     if (media.size && SLIDE.test(name)) return (xml) => tidyMedia(put ? put(xml, kept, name) : xml);
@@ -150,6 +153,19 @@ function putFonts(xml, { designs }, path) {
   const { id } = designOf(xml), alike = designs.filter((design) => design.id === id);
   const design = alike.find((design) => design.path === path) ?? alike[0];
   return design ? xml.replace(FONTS, () => design.fonts) : xml;
+}
+
+/** The converter writes only the designs that a table of the file has, and not all of what is in them. */
+function tablesOf(xml) {
+  const all = [...xml.matchAll(/<a:tblStyle [^>]*\bstyleId="([^"]*)"[^>]*>(?:(?!<\/a:tblStyle>)[^])*<\/a:tblStyle>/g)].map(([design, id]) => ({ id, xml: design }));
+  return { usual: xml.match(/<a:tblStyleLst\b[^>]*\bdef="([^"]*)"/)?.[1] ?? '', all: all.filter((design) => isClear(design.xml, ['a'])) };
+}
+
+function putTables(xml, { tables: { usual, all } = { usual: '', all: [] } }) {
+  const now = tablesOf(xml).all, ids = all.map(({ id }) => id);
+  const designs = [...all, ...now.filter(({ id }) => !ids.includes(id))].map((design) => design.xml).join('');
+  if (!designs || !/<a:tblStyleLst\b/.test(xml)) return xml;
+  return xml.replace(/(<a:tblStyleLst\b[^>]*?)\s*(?:\/>|>[^]*)/, (list, start) => `${usual ? start.replace(/\bdef="[^"]*"/, `def="${usual}"`) : start}>${designs}</a:tblStyleLst>`);
 }
 
 // ---- settings ----

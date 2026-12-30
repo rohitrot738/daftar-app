@@ -30,11 +30,23 @@ export async function look(files, kind) {
 
 /** The lines that only one of them has. */
 export function difference(before, after) {
-  const without = (lines, others) => {
+  const without = (lines, others, isSame) => {
     const left = [...others];
-    return lines.filter((line) => { const at = left.indexOf(line); if (at >= 0) left.splice(at, 1); return at < 0; });
+    return lines.filter((line) => { const at = left.findIndex((other) => isSame(line, other)); if (at >= 0) left.splice(at, 1); return at < 0; });
   };
-  return { gone: without(before, after), added: without(after, before) };
+  const isSame = (one, other) => one === other, gone = without(before, after, isSame), added = without(after, before, isSame);
+  return { gone: without(gone, added, isNear), added: without(added, gone, isNear) };
+}
+
+const NUMBER = /(?<![\w#.])-?\d+(?:\.\d+)?(?=pt|deg|\b)/g;
+/** Whether two lines differ only in how lengths were rounded, by half a point at most, or in full turns of an angle. */
+function isNear(one, other) {
+  if (one.replace(NUMBER, '') !== other.replace(NUMBER, '')) return false;
+  const now = [...other.matchAll(NUMBER)];
+  return [...one.matchAll(NUMBER)].every(({ 0: number, index }, i) => {
+    const by = Math.abs(number - now[i][0]), isLength = one.startsWith('pt', index + number.length), isAngle = /(rotate \(|angle=)$/.test(one.slice(0, index));
+    return by === 0 || (isLength && by <= 0.5) || (isAngle && by % 360 === 0);
+  });
 }
 
 /** For a report: what is different in lines that are alike, each only once, and the others whole. */
