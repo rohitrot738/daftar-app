@@ -162,9 +162,9 @@ test('sections fold among the small slides', async () => {
 // ---- how it is shown ----
 
 test('only the text of the slides, and to one of them', async () => {
-  await deck('view', 'एक', 'दो');
+  await deck('view', 'एक 🏠', 'दो');
   await use('slideOutline');
-  assert.match(await inMenu('outline-1').innerText(), /एक/);
+  assert.match(await inMenu('outline-1').innerText(), /एक 🏠/);
   await use('outline-1');
   assert.deepEqual(await chosen(), [0]);
   assert.equal(await isOn('outline-1'), true);

@@ -28,5 +28,5 @@ jq -n --arg version "$version" --argjson size "$(stat -c %s "$apk")" --arg sum "
 
 # All of it comes at once: no app can find a version whose APK is not there.
 git -C "$to" add -A --force
-git -C "$to" commit -q -m "दफ़्तर $version"
+git -C "$to" commit -q -m "दफ़्तर $version" ${TRAILERS:+-m "$TRAILERS"}
 git -C "$to" push -q origin HEAD:main
