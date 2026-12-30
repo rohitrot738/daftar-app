@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.0 ac87652 only=slide-view"
+run-name: "v0.6.0 522c976 only=slide-view"
 on:
   push:
     branches: [checks]

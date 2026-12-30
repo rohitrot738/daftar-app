@@ -90,6 +90,7 @@ test('a whole section goes to another place, or away, with its slides or without
 // ---- all slides small ----
 
 const small = (i) => page.locator(`.sorter .slide[data-slide="${i}"]`);
+const isLifted = () => page.locator('.sorter .lifted').waitFor(); // later than usual while the pictures are being painted
 const middleOf = async (element) => { const { x, y, width, height } = await element.boundingBox(); return [x + width / 2, y + height / 2, width]; };
 
 test('all slides small: to one of them, and one to another place', async () => {
@@ -103,7 +104,7 @@ test('all slides small: to one of them, and one to another place', async () => {
   await openMenu('view');
   await use('slidesSmall');
   const [x, y] = await middleOf(small(2)), [toX, toY, width] = await middleOf(small(0));
-  await phone.drag([[x, y]], 600, [[(x + toX) / 2, (y + toY) / 2]], [[toX - width / 4, toY]], 200);
+  await phone.drag([[x, y]], isLifted, [[(x + toX) / 2, (y + toY) / 2]], [[toX - width / 4, toY]], 200);
   await phone.wait();
   assert.deepEqual(await chosen(), [0]);
   await page.getByRole('button', { name: 'बंद करें' }).last().tap();
@@ -116,7 +117,7 @@ test('a slide that is let go at once lies where the finger was last', async () =
   await deck('view', 'एक', 'दो', 'तीन');
   await use('slidesSmall');
   const [x, y] = await middleOf(small(2)), [toX, toY, width] = await middleOf(small(0));
-  await phone.drag([[x, y]], () => page.locator('.sorter .lifted').waitFor(), [[toX - width / 4, toY]]);
+  await phone.drag([[x, y]], isLifted, [[toX - width / 4, toY]]);
   await phone.wait();
   assert.deepEqual(await chosen(), [0]);
   await small(1).tap(); // and the next tap is one again
