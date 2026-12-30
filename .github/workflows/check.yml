@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.3 a678416 only=pdf-edit pdf-view"
+run-name: "v0.6.0 e512f21 witness=true"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.3"
-      only: "pdf-edit pdf-view"
+      version: "v0.6.0"
+      witness: true

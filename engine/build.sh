@@ -25,8 +25,6 @@ node engine/names.mjs "$source"
 
 rm -f "$out/stamp"
 rm -rf "$source/deploy" "$out/sdkjs"
-engine/pdf/build.sh
-cp build/pdf-reader/drawingfile.js build/pdf-reader/drawingfile.wasm "$source/pdf/src/engine/"
 cd "$source/build"
 npx grunt copy-other > "$out/copy.log" || { tail -n 30 "$out/copy.log"; exit 1; }
 # Each compilation needs one core for a few minutes and about 3 GB.

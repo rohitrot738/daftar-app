@@ -58,36 +58,6 @@ header .button { min-height: 48px; padding: 4px 16px; }
 .popup button:active { background: #2b3a5e; }
 .popup button:focus-visible { outline-color: var(--paper); outline-offset: -5px; }
 
-/* A PDF: the two ends of the chosen text, which a finger can take. The finger's place is larger than what is seen. */
-.handle { position: absolute; width: 48px; height: 48px; touch-action: none; }
-.handle::before { content: ''; position: absolute; width: 22px; height: 22px; background: var(--ink); }
-.handle[data-end=start] { margin-left: -48px; }
-.handle[data-end=start]::before { right: 0; border-radius: 50% 0 50% 50%; }
-.handle[data-end=end]::before { left: 0; border-radius: 0 50% 50% 50%; }
-.popup.rows { flex-direction: column; }
-.popup.rows > div { display: flex; justify-content: space-around; }
-.popup .icon-button { display: grid; padding: 0; border-radius: 0; }
-#ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-[data-type=pdf] .tool { flex: 1 0 auto; padding: 0 6px; }
-.dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
-.marks button { justify-content: flex-start; }
-.marks .dot { box-shadow: 0 0 0 1px rgb(23 35 63 / .3); }
-.marks span:not(.dot) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk textarea { display: block; width: 100%; padding: 8px 12px; border: 1.5px solid var(--faded); border-radius: 6px; background: var(--paper); font: inherit; color: inherit; resize: none; }
-.said { display: grid; grid-template-columns: 1fr auto auto; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--rule); }
-.said p { grid-column: 1; margin: 2px 0 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
-.said small { grid-column: 1 / -1; }
-.said .icon-button { grid-row: 2; }
-.tool[data-tool=page] { font: 600 20px/1.2 var(--sign); }
-/* For reading in the dark: white paper is black, and the colours stay what they are. */
-[data-night] #holder { background: #111; }
-[data-night] :is(#id_viewer, #ink) { filter: invert(1) hue-rotate(180deg); }
-.contents button { justify-content: space-between; }
-.contents span { overflow-wrap: anywhere; }
-.contents small { flex: none; color: var(--faded); }
-.pages { display: grid; gap: 14px; margin-top: 12px; }
-.pages input[type=range] { padding: 0; border: 0; accent-color: var(--ink); }
-
 /* What scrolls sideways shows no scrollbar. With scrollbar-width: none there would still be one that nobody sees, 3px high, and it keeps a finger for itself: neither the row nor the menu around it moves then. */
 :is(#hint, #tabs, .popup, .tools, [role=tablist])::-webkit-scrollbar { display: none; }
 

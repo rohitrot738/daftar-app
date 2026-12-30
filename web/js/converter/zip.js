@@ -108,6 +108,11 @@ export function changeEntries(bytes, contents) {
   ]);
 }
 
+/** The same zip file with other names for some of its entries. @param {Map<string, string>} names */
+export function renameEntries(bytes, names) {
+  return pack(readDirectory(bytes).map((entry) => ({ ...entry, name: names.get(entry.name) ?? entry.name, packed: packedContent(bytes, entry) })));
+}
+
 /**
  * A zip file.
  * @param {({name: string, content: Uint8Array}|{name: string, method: number, crc: number, size: number, packed: Uint8Array})[]} entries
