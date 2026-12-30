@@ -23,7 +23,7 @@ async function tellWhatIsThere({ passed }) {
   const there = await page.evaluate(() => {
     const wordsIn = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.checkVisibility({ visibilityProperty: true })).map((element) => element.innerText.replace(/\s+/g, ' ').trim().slice(0, 600));
     const { activeElement: { tagName, id } } = document, { Daftar, Asc } = window;
-    return { address: location.href, status: wordsIn('#status'), questions: wordsIn('dialog[open]'), toasts: wordsIn('.toast'), menu: wordsIn('#menu'), popup: wordsIn('.popup'), focus: `${tagName} ${id}`, isModified: Asc?.editor && Daftar?.isModified?.() };
+    return { address: location.href, status: wordsIn('#status'), questions: wordsIn('dialog[open]'), toasts: wordsIn('.toast'), menu: wordsIn('#menu'), popup: wordsIn('.popup'), focus: `${tagName} ${id}`, isModified: Asc?.editor && Daftar?.isModified?.(), now: Math.round(performance.now()), happened: window.happened };
   }).catch((error) => String(error));
   console.log(`On the screen: ${JSON.stringify(there)}`);
 }

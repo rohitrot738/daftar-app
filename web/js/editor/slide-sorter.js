@@ -65,16 +65,21 @@ export function openSorter(engine) {
     if (y < top + EDGE) list.scrollTop -= SPEED;
     if (y > bottom - EDGE) list.scrollTop += SPEED;
     slide.style.transform = `translate(${x - lifted.startX}px, ${y + list.scrollTop - lifted.startY}px) scale(1.05)`;
-    const target = document.elementFromPoint(x, y)?.closest('.sorter .slide');
+    aim();
+    lifted.frame = requestAnimationFrame(follow);
+  }
+  /** The place that is below the finger now. */
+  function aim() {
+    const { slide, x, y } = lifted, target = document.elementFromPoint(x, y)?.closest('.sorter .slide');
     if (target && target !== slide) {
       const box = target.getBoundingClientRect(), isBehind = x > box.left + box.width / 2;
       lifted.before = Number(target.dataset.slide) + (isBehind ? 1 : 0);
       mark(target, isBehind);
     }
-    lifted.frame = requestAnimationFrame(follow);
   }
   function drop(isWanted) {
     clearTimeout(down?.timer);
+    if (lifted && isWanted) aim(); // a slow phone has not painted since the finger came here
     const was = lifted;
     down = lifted = null;
     if (!was) return;
