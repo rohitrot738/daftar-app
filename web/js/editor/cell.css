@@ -1,0 +1,4 @@
+/* The cell being edited, which the engine's style for phones leaves out. */
+#ce-canvas-outer { position: absolute; overflow: hidden }
+#ce-canvas, #ce-canvas-overlay { position: absolute; left: 0; top: 0 }
+#ce-cursor { position: absolute; background: #000 }

@@ -1,0 +1,7 @@
+<!-- The same for phones that draw all icons in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M35 42h27v20H35zM43 46.5v9h15v-9zM35 66h27v12H35z" />
+    <path android:fillColor="#000000" android:pathData="M40.5 35.5h27v36h-3.5v-31.5H40.5z" />
+    <path android:fillColor="#000000" android:pathData="M46 29h27v36h-3.5V33.5H46z" />
+</vector>

@@ -1,0 +1,10 @@
+<resources>
+    <!-- as in web/css/base.css -->
+    <color name="desk">#1d4b3c</color>
+    <color name="ink">#17233f</color>
+
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/desk</item>
+        <item name="android:colorAccent">@color/ink</item>
+    </style>
+</resources>

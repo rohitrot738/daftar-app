@@ -1,0 +1,13 @@
+header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--desk); color: var(--paper); }
+header :focus-visible { outline-color: var(--paper); }
+h1 { font-size: 30px; }
+main { max-width: 600px; margin: auto; padding: 16px 20px 40px; }
+main p + p { margin-top: 10px; }
+h2 { margin-top: 26px; }
+#version { color: var(--faded); }
+.address { font-weight: 500; overflow-wrap: anywhere; user-select: all; }
+#look { width: 100%; margin-top: 12px; }
+ul { list-style: none; }
+li button { width: 100%; min-height: 48px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; }
+li button:active { background: var(--rule); }
+pre { margin: 0; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }

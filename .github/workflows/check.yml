@@ -1,0 +1,13 @@
+name: Check
+run-name: "v0.6.0 11ee255 phone=ProbeTest SlideMenusTest LargeLettersTest"
+on:
+  push:
+    branches: [checks]
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/build-apk.yml
+    with:
+      version: "v0.6.0"
+      phone: "ProbeTest SlideMenusTest LargeLettersTest"

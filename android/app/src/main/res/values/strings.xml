@@ -1,0 +1,7 @@
+<!-- What the app says before its pages can. Everything else is in web/js/strings.js. -->
+<resources>
+    <string name="app_name" translatable="false">दफ़्तर</string>
+    <string name="old_title">फ़ोन का एक हिस्सा पुराना है</string>
+    <string name="old_text">यह ऐप \"Android System WebView\" पर चलता है। इस फ़ोन में वह पुराना है या बंद है। Play Store से उसे अपडेट करें, फिर यह ऐप दोबारा खोलें।</string>
+    <string name="old_update">अपडेट करें</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is declared here belongs to the test app, which is another app beside ours, as a keyboard and a
+     file manager are. It runs in a process of its own, in Java: Gradle leaves out of the test app what
+     ours has already, and that is Kotlin's library. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name="app.daftar.office.TestKeyboard"
+            android:exported="true"
+            android:label="Test keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/test_keyboard" />
+        </service>
+        <provider
+            android:name="app.daftar.office.TestDocuments"
+            android:authorities="app.daftar.test.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS" />
+        <provider
+            android:name="app.daftar.office.TestControl"
+            android:authorities="app.daftar.test.control"
+            android:exported="true" />
+    </application>
+</manifest>

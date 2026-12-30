@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>दफ़्तर</title>
+<link rel="icon" href="/icons/sprite.svg">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/home.css">
+<script type="module" src="/js/home.js"></script>
+</head>
+<body>
+<header>
+  <div class="sign">
+    <h1>दफ़्तर</h1>
+    <button id="language" class="plain" data-text="otherLanguage"></button>
+    <a class="icon-button" href="/about.html" data-label="about"><svg class="icon"><use href="/icons/sprite.svg#info-circle"></use></svg></a>
+  </div>
+  <nav>
+    <a class="cover" data-type="word" href="/ui/editor/page/main/index.html?type=word&amp;new=1">
+      <svg viewBox="0 0 72 54"><path d="M1 1h70v52H1zM12 14h36M12 23h48M12 32h48M12 41h28"/></svg>
+      <b data-text="new.word"></b><small data-text="kind.word"></small></a>
+    <a class="cover" data-type="cell" href="/ui/editor/page/main/index.html?type=cell&amp;new=1">
+      <svg viewBox="0 0 72 54"><path d="M1 1h70v52H1zM1 14h70M1 27h70M1 40h70M19 1v52M45 1v52"/></svg>
+      <b data-text="new.cell"></b><small data-text="kind.cell"></small></a>
+    <a class="cover" data-type="slide" href="/ui/editor/page/main/index.html?type=slide&amp;new=1">
+      <svg viewBox="0 0 72 54"><path d="M1 1h70v52H1zM12 14h30M14 43V31M24 43V25M34 43V34M58 38a8 8 0 1 1-8-8v8z"/></svg>
+      <b data-text="new.slide"></b><small data-text="kind.slide"></small></a>
+  </nav>
+  <button id="open" class="button"><svg class="icon"><use href="/icons/sprite.svg#folder-open"></use></svg><span data-text="openFromPhone"></span></button>
+</header>
+<main aria-busy="true">
+  <section id="news" hidden>
+    <p><b id="news-title"></b> <small id="news-size"></small></p>
+    <button id="news-notes" class="plain" data-text="update.news"></button>
+    <button id="news-update" class="button" data-text="button.update"></button>
+  </section>
+  <section id="unfinished" class="tied" hidden>
+    <h2 data-text="unfinished"></h2>
+    <ul id="drafts"></ul>
+  </section>
+  <section>
+    <h2 data-text="recent"></h2>
+    <ul id="recents"></ul>
+    <p id="no-recents" data-text="noRecents" hidden></p>
+  </section>
+</main>
+</body>
+</html>

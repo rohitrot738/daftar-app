@@ -1,0 +1,31 @@
+A glyph in a PDF has a number, and a table says which letters each number stands for. Upstream gives a
+glyph one number for the whole file, with the letters of its first use. In Hindi one shape stands for
+different letters: in कि the first shape stands for क and the second for ि, because the vowel sign is drawn
+first. So text that was copied from the PDF or searched in it had wrong letters. Here a glyph gets another
+number for other letters.
+
+diff --git a/core/PdfFile/SrcWriter/FontCidTT.cpp b/core/PdfFile/SrcWriter/FontCidTT.cpp
+index db4d4f5..5c7010f 100644
+--- a/core/PdfFile/SrcWriter/FontCidTT.cpp
++++ b/core/PdfFile/SrcWriter/FontCidTT.cpp
+@@ -22,6 +22,7 @@
+  * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+  *
+  */
++#include <algorithm>
+ #include "FontCidTT.h"
+ #include "Document.h"
+ #include "Streams.h"
+@@ -503,7 +504,11 @@ namespace PdfWriter
+ 		{
+ 			if (unGID == m_vCodeToGid.at(ushCurCode))
+ 			{
+-				if (m_vUnicodes.at(ushCurCode).empty() && unCount)
++				const std::vector<unsigned int>& vKnown = m_vUnicodes.at(ushCurCode);
++				if (unCount && !vKnown.empty() && (vKnown.size() != unCount || !std::equal(vKnown.begin(), vKnown.end(), pUnicodes)))
++					continue; // the same shape for other letters
++
++				if (vKnown.empty() && unCount)
+ 				{
+ 					std::vector<unsigned int> vUnicodes;
+ 					for (unsigned int i = 0; i < unCount; i++)
