@@ -191,12 +191,13 @@ export function toPdf(x2t, pages, media, fonts) {
  * @param {Uint8Array} bytes  the file
  * @param {Uint8Array} changes  what the engine's Save() gave
  * @param {string} [password]  that opens the file. It goes on doing that
+ * @param {Record<string, Uint8Array>} [fonts]  what readFonts() gives. A text whose font is not there would be in the file, but nobody could see it.
  * @returns {Uint8Array} the PDF
  */
-export function markPdf(x2t, bytes, changes, password = '') {
+export function markPdf(x2t, bytes, changes, password = '', fonts = {}) {
   const word = escape(password);
   const more = `${formats(513, 513)}<m_bFromChanges>true</m_bFromChanges><m_bDontSaveAdditional>true</m_bDontSaveAdditional>${password && `<m_sPassword>${word}</m_sPassword><m_sSavePassword>${word}</m_sSavePassword>`}`;
-  return convert(x2t, bytes, 'file.pdf', 'marked.pdf', { changes, more });
+  return convert(x2t, bytes, 'file.pdf', 'marked.pdf', { changes, fonts, more });
 }
 
 const formats = (from, to) => `<m_nFormatFrom>${from}</m_nFormatFrom><m_nFormatTo>${to}</m_nFormatTo>`;

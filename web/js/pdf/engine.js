@@ -5,6 +5,14 @@ import { engineTexts, getLanguage } from '../strings.js';
 
 const WAIT = 300; // ms after the last letter of what is looked for, for a long file takes a moment each time
 
+let loading = null;
+const loadViewer = () => (loading ??= load('word'));
+/** The names of the font files that it writes with. */
+export async function fontFiles() {
+  await loadViewer();
+  return window.Daftar.getFonts();
+}
+
 /**
  * Opens a PDF in `holder`. A page holds one for its whole life.
  * @param {object} options
@@ -18,7 +26,7 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
   view.id = 'editor_sdk'; // the engine looks for this id
   view.style.cssText = 'position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden'; // isolated: its layers stay below ours
   holder.append(view);
-  await load('word');
+  await loadViewer();
 
   const { Asc, Daftar } = window;
   const api = new Asc.PDFEditorApi({ 'id-view': view.id, mobile: true, translate: engineTexts[getLanguage()] });
@@ -77,6 +85,7 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
     return made;
   }
 
+  const painted = []; // who wants to hear of it
   let tellPlace = () => {}, sought = null, isLooking = false, timer; // sought: what is looked for now
   const search = {
     onPlace: (fn) => { tellPlace = fn; },
@@ -132,7 +141,10 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
       const { x, y } = api.getCurScroll();
       api.scrollToXY(x, Math.max(0, y + distance));
     },
-    onPainted: (fn) => Daftar.onPdfPainted(fn),
+    onPainted(fn) {
+      painted.push(fn);
+      Daftar.onPdfPainted(() => painted.forEach((one) => one()));
+    },
     /** @returns {{start: {top, bottom}, end: {top, bottom}}|null} where the chosen text begins and ends, each a {x, y} from the corner of the holder */
     chosen: () => Daftar.chosenInPdf(api),
     chosenText: () => api.asc_GetSelectedText(),
@@ -158,12 +170,38 @@ export async function openPdf({ holder, bytes, password = '', askPassword }) {
     silence: (id) => change('silencePdfMark', id),
     removeMarks: (ids) => change('removePdfMarks', ids),
 
+    write: (page, x, y, text, size, color, by) => change('writeOnPdf', page, x, y, text, size, color, by),
+    rewrite: (id, changes) => change('rewriteOnPdf', id, changes),
+    moveMark: (id, x, y, scale) => change('movePdfMark', id, x, y, scale),
+    /** @returns {{left, top, right, bottom}} px from the corner of the holder */
+    pageSeen: (page) => Daftar.pageSeenInPdf(api, page),
+    /** Copies a part of what is seen. @param {{left, top, width, height}} box  px from the corner of the holder */
+    copyInto(canvas, { left, top, width, height }) {
+      const layers = ['id_viewer', 'id_forms'].map((id) => document.getElementById(id)), sharp = layers[0].width / layers[0].clientWidth;
+      Object.assign(canvas, { width: Math.max(1, Math.round(width * sharp)), height: Math.max(1, Math.round(height * sharp)) });
+      for (const layer of layers) canvas.getContext('2d').drawImage(layer, left * sharp, top * sharp, width * sharp, height * sharp, 0, 0, canvas.width, canvas.height);
+    },
+
+    // ---- the fields of a form: see engine/addon/pdf-forms.js ----
+
+    /** Fetches the fonts. Everything that writes, ticks or chooses needs them. @returns {Promise<void>} */
+    readyForText: (text) => new Promise((resolve) => { Daftar.readyForPdfText(api, text, () => resolve()); }),
+    fields: () => Daftar.fieldsInPdf(api),
+    field: (id) => Daftar.pdfField(api, id),
+    fieldAt: (x, y) => Daftar.pdfFieldAt(api, x, y),
+    fieldSeen: (id) => Daftar.pdfFieldSeen(api, id),
+    goToField: (id) => Daftar.goToPdfField(api, id),
+    fillField: (id, text) => change('fillPdfField', id, text),
+    tickField: (id) => change('tickPdfField', id),
+    chooseOptions: (id, chosen) => change('choosePdfOptions', id, chosen),
+    pressButton: (id) => change('pressPdfButton', id),
+
     // ---- the file ----
 
     password: () => tried ?? '',
     /** @returns {Uint8Array|null} what is new since the file was opened, for the converter's markPdf(). null: nothing */
     changes: () => Daftar.pdfChanges(api),
-    /** @returns {{pages: number, marks: number}} how many the file has with these changes */
+    /** @returns {{pages: number, marks: number, texts: Object<string, string>}} how many the file has with these changes, and what was written into the fields of a form */
     counts: () => Daftar.pdfCounts(api),
     /** The same of a finished file, or null when it does not open. */
     look: (bytes, password) => Daftar.lookIntoPdf(bytes, password),
