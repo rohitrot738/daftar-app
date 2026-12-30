@@ -117,6 +117,24 @@
 		}
 	};
 
+	// ---- when ----
+
+	// The engine writes 5½ hours east of Greenwich, as in India, as "+06'0-30'": an hour too late, and nobody can read it.
+	[
+		AscPDF.CAnnotationBase, AscPDF.CAnnotationCircle, AscPDF.CAnnotationFreeText, AscPDF.CAnnotationInk, AscPDF.CAnnotationLine, AscPDF.CAnnotationLink,
+		AscPDF.CAnnotationPolyLine, AscPDF.CAnnotationPolygon, AscPDF.CAnnotationSquare, AscPDF.CAnnotationStamp // these took over the functions of the first
+	].forEach(function (Mark) {
+		const its = Mark.prototype, changed = its.GetModDate, made = its.GetCreationDate;
+		its.GetModDate = function (isForFile) { return isForFile ? inFile(changed.call(this)) : changed.call(this); };
+		its.GetCreationDate = function (isForFile) { return isForFile ? inFile(made.call(this)) : made.call(this); };
+	});
+
+	/** D:20260105103000Z */
+	function inFile(time) {
+		const at = new Date(Number(time));
+		return undefined === time || null === time || isNaN(at.getTime()) ? undefined : "D:" + at.toISOString().slice(0, 19).replace(/\D/g, "") + "Z";
+	}
+
 	// ---- which marks there are ----
 
 	const kindOf = (mark) => (KINDS.find(function (kind) { return kind[1] === mark.GetType(); }) || ["other"])[0];
@@ -150,7 +168,7 @@
 		marks.sort(function (one, other) { return one.GetPage() - other.GetPage() || places.get(one)[1] - places.get(other)[1]; });
 		return marks.map(function (mark) {
 			return {
-				"id": mark.GetId(), "page": mark.GetPage(), "kind": kindOf(mark), "color": colorOf(mark), "opacity": mark.GetOpacity(), "width": mark.GetBorderWidth(),
+				"id": mark.GetId(), "page": mark.GetPage(), "kind": kindOf(mark), "color": colorOf(mark), "opacity": mark.GetOpacity(), "width": undefined === mark.GetBorderWidth() ? 1 : mark.GetBorderWidth(),
 				"by": mark.GetAuthor() || "", "time": Number(mark.GetModDate()) || 0, "said": wholeOf(mark).map(saidIn)
 			};
 		});
