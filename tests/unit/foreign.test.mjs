@@ -65,16 +65,10 @@ test('what banks call xls is often a web page, a table of 2003 or a text', () =>
   assert.deepEqual(formatOf('a.doc', text('<html><body><p>x')), { ext: 'html', type: 'word' });
 });
 
-test('a PDF is known by how it begins, whatever it is called', () => {
-  for (const name of ['a.pdf', 'a', 'a.docx']) assert.deepEqual(formatOf(name, text('%PDF-1.7\n')), { ext: 'pdf', type: 'pdf' }, name);
-  assert.deepEqual(formatOf('a.pdf', text('\n\n%PDF-1.4\n')), { ext: 'pdf', type: 'pdf' });
-  assert.deepEqual(formatOf('a.txt', text('about %PDF-1.4')), { ext: 'txt', type: 'word' });
-});
-
 test('other files are none of ours', () => {
   const damaged = fixture('old.doc').slice(0, 700);
   for (const [name, bytes] of [
-    ['a.docx', Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 0)], ['a.docx', new Uint8Array(0)], ['a.xls', Uint8Array.of(1, 0, 2, 0)],
+    ['a.pdf', text('%PDF-1.7')], ['a.docx', Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 0)], ['a.docx', new Uint8Array(0)], ['a.xls', Uint8Array.of(1, 0, 2, 0)],
     ['a.docx', text('hello')], ['a.txt', Uint8Array.of(0x50, 0, 0, 1)], ['a.doc', damaged], ['a', text('hello')], ['a.xml', text('<a/>')], ['a.zip', zipOf('sample.docx', 'main+xml', 'x')],
   ]) assert.equal(formatOf(name, bytes), null, name);
 });

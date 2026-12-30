@@ -1,5 +1,5 @@
 import { createDrafts } from './drafts.js';
-import { addressOf, openFound } from './opening.js';
+import { openFound } from './opening.js';
 import { getPlatform } from './platform.js';
 import { createRecents } from './recents.js';
 import { createSettings } from './settings.js';
@@ -12,6 +12,8 @@ const button = (id) => ({ id, label: t(`button.${id}`) });
 
 const platform = await getPlatform();
 const settings = createSettings(platform), drafts = createDrafts(platform), recents = createRecents(platform);
+
+const editor = (type, what) => `/ui/editor/page/main/index.html?${new URLSearchParams({ type, ...what })}`;
 
 function when(time) {
   const locale = `${getLanguage()}-IN`, date = new Date(time);
@@ -37,11 +39,11 @@ function draftRow({ id, type, name, savedAt }) {
     await drafts.remove(id);
     await showFiles();
   }
-  return row({ type, name, time: savedAt, href: addressOf(type, { draft: id }), removeLabel: t('deleteDraft', { name }), removeIcon: icon('trash'), onRemove: remove });
+  return row({ type, name, time: savedAt, href: editor(type, { draft: id }), removeLabel: t('deleteDraft', { name }), removeIcon: icon('trash'), onRemove: remove });
 }
 
 function recentRow({ id, type, name, openedAt }) {
-  const href = addressOf(type, { file: id });
+  const href = editor(type, { file: id });
   async function open(event) {
     event.preventDefault();
     if (await platform.describeFile(id)) return void (location.href = href);
@@ -84,7 +86,7 @@ async function show() {
 }
 
 /** @param {() => Promise<FileInfo|null>} find */
-const openFrom = (find) => openFound(platform, find, (type, { id }) => { location.href = addressOf(type, { file: id }); });
+const openFrom = (find) => openFound(platform, find, (type, { id }) => { location.href = editor(type, { file: id }); });
 
 $('open').onclick = () => openFrom(() => platform.pickFile('document'));
 

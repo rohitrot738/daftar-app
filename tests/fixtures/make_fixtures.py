@@ -4,7 +4,6 @@ usage: make_fixtures.py <output folder>
 
 Also needed, once: msoffcrypto-tool -e -p 1234 sample.docx password.docx
                    soffice --headless --convert-to doc sample.docx  (then rename it to old.doc)
-                   soffice --headless --convert-to pdf sample.docx  (then rename it to hindi.pdf)
 """
 import datetime
 import io
@@ -898,113 +897,8 @@ def hidden(folder):
     document.save(folder / "hidden.docx")
 
 
-def pdfs(path, locked):
-    """Six pages: contents, links to a place in the file and out of it, a page across, and one without text. The same with the password 1234."""
-    from pypdf import PdfReader, PdfWriter
-    from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.pdfgen.canvas import Canvas
-    canvas = Canvas(str(path), pagesize=A4, invariant=1)
-    canvas.setTitle("मासिक रिपोर्ट"), canvas.setAuthor("आशा वर्मा"), canvas.setSubject("Birds"), canvas.setKeywords("river, birds"), canvas.setCreator("make_fixtures.py")
-    width, height = A4
-    chapters = {1: ("Start", 0), 2: ("Birds of the river", 0), 3: ("A page across", 1), 5: ("The end", 0)}
-    lines = {1: ["This report has six pages."], 2: ["The kingfisher sits by the water.", "It waits for a small fish.", "Then it dives."], 3: ["Wide tables fit here."],
-             4: ["Nothing about birds."], 5: ["A Kingfisher again, and one more kingfisher."]}
-    for page in range(1, 7):
-        wide = page == 3
-        canvas.setPageSize(landscape(A4) if wide else A4)
-        top = (width if wide else height) - 90
-        if page in chapters:
-            title, level = chapters[page]
-            canvas.bookmarkPage(f"p{page}", fit="XYZ", left=0, top=top + 40)
-            canvas.addOutlineEntry(title, f"p{page}", level=level)
-            canvas.setFont("Helvetica-Bold", 26)
-            canvas.drawString(72, top, title)
-        canvas.setFont("Helvetica", 18)
-        for i, line in enumerate(lines.get(page, [])):
-            canvas.drawString(72, top - 50 - 40 * i, line)
-        if page == 1:
-            canvas.drawString(72, top - 120, "Go to the end")
-            canvas.linkRect("", "p5", (72, top - 126, 200, top - 100), relative=0, Border="[0 0 0]")
-            canvas.drawString(72, top - 200, "www.example.com")
-            canvas.linkURL("https://www.example.com/birds", (72, top - 206, 220, top - 180), relative=0)
-        if page == 6:
-            canvas.rect(72, 200, 300, 300, fill=1)
-        canvas.showPage()
-    canvas.save()
-    writer = PdfWriter(clone_from=PdfReader(path))
-    writer.encrypt("1234", algorithm="AES-256")
-    writer.write(locked)
-
-
-def marked_pdf(source, path):
-    """Two pages of pages.pdf with all kinds of marks as other programs make them, the second one lying on its side. Not every answer has its dates."""
-    from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import ArrayObject, BooleanObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
-    writer = PdfWriter()
-    for page in PdfReader(source).pages[1:4:2]:
-        page.pop("/Annots", None)
-        writer.add_page(page)
-    first, second = writer.pages
-    second[NameObject("/Rotate")] = NumberObject(90)
-
-    def value(thing):
-        if isinstance(thing, dict):
-            return DictionaryObject({NameObject(key): value(one) for key, one in thing.items()})
-        if isinstance(thing, (list, tuple)):
-            return ArrayObject(value(one) for one in thing)
-        if isinstance(thing, float):
-            return FloatObject(thing)
-        if isinstance(thing, bool):
-            return BooleanObject(thing)
-        if type(thing) is int:
-            return NumberObject(thing)
-        if type(thing) is str:
-            return NameObject(thing) if thing.startswith("/") else TextStringObject(thing)
-        return thing
-
-    def stream(content, box, **more):
-        one = DecodedStreamObject()
-        one.set_data(content.encode())
-        one.update(value({"/Type": "/XObject", "/Subtype": "/Form", "/BBox": box, **more}))
-        return writer._add_object(one)
-
-    def mark(page, kind, box, look="", **more):
-        one = {"/Type": "/Annot", "/Subtype": kind, "/Rect": [float(side) for side in box], "/F": 4, "/P": page.indirect_reference, "/M": "D:20260105103000Z", **{f"/{key}": thing for key, thing in more.items()}}
-        if look:
-            one["/AP"] = {"/N": stream(look, one["/Rect"])}
-        reference = writer._add_object(value(one))
-        page.setdefault(NameObject("/Annots"), ArrayObject()).append(reference)
-        return reference
-
-    asha = {"T": "आशा"}
-    light = mark(first, "/Highlight", (72, 695, 340, 720), "1 1 0 rg 72 695 268 25 re f", C=[1.0, 1.0, 0.0], CA=0.4, QuadPoints=[72.0, 720.0, 340.0, 720.0, 72.0, 695.0, 340.0, 695.0], Contents="कौन सी चिड़िया?", NM="light", **asha)
-    popup = mark(first, "/Popup", (400, 600, 580, 700), Parent=light, Open=False)
-    light.get_object()[NameObject("/Popup")] = popup
-    mark(first, "/Text", (72, 695, 92, 715), IRT=light, RT="/R", T="Ravi", Contents="A kingfisher.", CreationDate="D:20260105110000Z", NM="answer")
-    undated = mark(first, "/Text", (72, 695, 92, 715), IRT=light, Contents="नीली वाली?", NM="undated", **asha).get_object()
-    del undated["/M"]
-    mark(first, "/Text", (72, 695, 92, 715), IRT=light, T="Ravi", StateModel="Review", State="Accepted", Contents="Accepted set by Ravi", NM="state", F=30)
-    mark(first, "/Text", (500, 740, 520, 760), Name="/Note", C=[0.0, 0.5, 1.0], T="Ravi", Contents="Check the river.", NM="note")
-    file = DecodedStreamObject()
-    file.set_data(b"feathers")
-    file.update(value({"/Type": "/EmbeddedFile"}))
-    mark(first, "/FileAttachment", (500, 700, 520, 720), "0 0 1 rg 500 700 20 20 re f", T="Ravi", Contents="feathers.txt", FS=writer._add_object(value({"/Type": "/Filespec", "/F": "feathers.txt", "/EF": {"/F": writer._add_object(file)}})))
-    square = mark(first, "/Square", (100, 300, 200, 400), "0 0.6 0 RG 3 w 102 302 96 96 re S", C=[0.0, 0.6, 0.0], BS={"/W": 3}, NM="square", **asha)
-    mark(first, "/Text", (100, 380, 120, 400), IRT=square, T="Ravi", Contents="Why?", CreationDate="D:20260105", NM="why")
-    mark(first, "/Ink", (300, 300, 400, 340), "1 0 0 RG 2 w 302 302 m 398 338 l S", C=[1.0, 0.0, 0.0], BS={"/W": 2}, InkList=[[302.0, 302.0, 398.0, 338.0]], NM="ink", **asha)
-    mark(first, "/Link", (72, 200, 200, 220), Border=[0, 0, 0], A={"/S": "/URI", "/URI": "https://www.example.com/fish"})
-    font = writer._add_object(value({"/Type": "/Font", "/Subtype": "/Type1", "/BaseFont": "/Helvetica"}))
-    field = mark(first, "/Widget", (72, 150, 272, 175), FT="/Tx", T="name", V="Asha", DA="/Helv 12 Tf 0 g")
-    field.get_object()[NameObject("/AP")] = value({"/N": stream("/Tx BMC BT /Helv 12 Tf 74 158 Td (Asha) Tj ET EMC", [72.0, 150.0, 272.0, 175.0], **{"/Resources": {"/Font": {"/Helv": font}}})})
-    writer._root_object[NameObject("/AcroForm")] = value({"/Fields": [field], "/DA": "/Helv 12 Tf 0 g", "/DR": {"/Font": {"/Helv": font}}})
-    mark(second, "/Underline", (72, 695, 240, 720), "1 0 0 RG 1 w 72 698 m 240 698 l S", C=[1.0, 0.0, 0.0], QuadPoints=[72.0, 720.0, 240.0, 720.0, 72.0, 695.0, 240.0, 695.0], NM="under", **asha)
-    writer.write(path)
-
-
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
-    pdfs(folder / "pages.pdf", folder / "locked.pdf")
-    marked_pdf(folder / "pages.pdf", folder / "marked.pdf")
     word(folder / "sample.docx")
     sheet(folder / "sample.xlsx")
     slides(folder / "sample.pptx")

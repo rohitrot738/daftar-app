@@ -50,7 +50,7 @@ jobs:
   # The pages with the engine and the converter. The same files are not built a second time.
   pages:
     runs-on: ubuntu-latest
-    timeout-minutes: 180 # with a new reader of PDF files
+    timeout-minutes: 90
     outputs:
       key: ${{ steps.key.outputs.key }}
     steps:
@@ -89,20 +89,6 @@ jobs:
             build/engine/names
             build/engine/stamp
           key: engine-${{ hashFiles('engine/**') }}
-      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true'
-        id: reader
-        uses: actions/cache/restore@v6
-        with:
-          path: build/pdf-reader
-          key: pdf-reader-${{ hashFiles('engine/pdf/**') }}
-      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true' && steps.reader.outputs.cache-hit != 'true'
-        name: Build the reader of PDF files
-        run: engine/pdf/build.sh
-      - if: steps.pages.outputs.cache-hit != 'true' && steps.engine.outputs.cache-hit != 'true' && steps.reader.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: build/pdf-reader
-          key: pdf-reader-${{ hashFiles('engine/pdf/**') }}
       - if: steps.pages.outputs.cache-hit != 'true'
         name: Build the pages
         env:
@@ -228,8 +214,6 @@ jobs:
         run: |
           npm ci
           npx playwright-core install --no-shell chromium
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
       - name: Test with the files of other programs
         env:
           REAL_FILES: real
@@ -237,11 +221,6 @@ jobs:
         run: |
           export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
           node --test tests/witness/real-slides.test.mjs
-      - if: ${{ matrix.part == 1 && !cancelled() }}
-        name: Test with the files of this repository
-        run: |
-          export CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")
-          node --test tests/witness/libreoffice.test.mjs
 
   apk:
     if: ${{ !inputs.only && !inputs.chromium && !inputs.witness }}

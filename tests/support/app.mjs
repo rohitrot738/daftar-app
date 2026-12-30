@@ -90,7 +90,7 @@ export async function startNew(type) {
 /** Opens a file of the phone. */
 export async function openFile(type, id) {
   isAnother = true;
-  await page.goto(`/ui/editor/page/${type === 'pdf' ? 'pdf' : 'main'}/index.html?${new URLSearchParams({ type, file: id })}`);
+  await page.goto(`/ui/editor/page/main/index.html?${new URLSearchParams({ type, file: id })}`);
 }
 
 /** A button of the toolbar or of the panel above it, by its id in the code. */
