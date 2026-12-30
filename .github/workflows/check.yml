@@ -1,5 +1,5 @@
 name: Check
-run-name: "probe 34a91a3 only=probe"
+run-name: "probe 952e82a only=probe slide-media"
 on:
   push:
     branches: [checks]
@@ -10,4 +10,4 @@ jobs:
     uses: ./.github/workflows/build-apk.yml
     with:
       version: "probe"
-      only: "probe"
+      only: "probe slide-media"

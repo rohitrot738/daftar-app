@@ -43,14 +43,14 @@ export const BARE = '<!doctype html><link rel="icon" href="data:,">';
 
 /** Runs in the page: keeps in window.happened what was touched last, and what opened and closed. For the report of a test that fails. */
 function noteWhatHappens() {
-  const happened = window.happened = [], note = (what) => { happened.push(`${Math.round(performance.now())} ${what}`); if (happened.length > 40) happened.shift(); };
+  const happened = window.happened = [], note = (what) => { happened.push(`${Math.round(performance.now())} ${what}`); if (happened.length > 140) happened.shift(); };
   const nameOf = (element) => (element.id ? `#${element.id}` : element.dataset?.tool ?? element.dataset?.menu ?? (element.parentElement ? `${element.localName} in ${nameOf(element.parentElement)}` : element.localName ?? 'page'));
-  for (const type of ['pointerdown', 'pointercancel', 'click']) addEventListener(type, ({ target }) => note(`${type} ${nameOf(target)}`), true);
+  for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'touchcancel', 'mousedown', 'scroll', 'focusin', 'gotpointercapture', 'lostpointercapture', 'pointercancel', 'click']) addEventListener(type, ({ target }) => note(`${type} ${nameOf(target)}`), true);
   document.addEventListener('DOMContentLoaded', () => new MutationObserver((changes) => changes.forEach(({ target, attributeName, addedNodes, removedNodes }) => {
     if (attributeName) return note(`${nameOf(target)} ${target.hasAttribute(attributeName) ? '' : 'not '}${attributeName}`);
     if (target.id === 'status') return note(`status ${target.textContent}`);
     if (target === document.body) for (const [what, nodes] of [['came', addedNodes], ['went', removedNodes]]) nodes.forEach((node) => node.localName && note(`${node.localName} ${node.id || node.className} ${what}`));
-  })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] }));
+  })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] }));
 }
 
 /** Opens a page of the app, or `html` in its place, and offers what a finger and a phone keyboard do. */
