@@ -94,6 +94,9 @@ test('a form is filled in with the phone\'s keyboard, and all of it is in the sa
   await tool('fields').tap();
   await label('पूरा नाम');
   await dialog().getByText('यह खाना भरना ज़रूरी है').waitFor();
+  const [sheet, box, hint] = await Promise.all([dialog(), input(), dialog().getByText('यह खाना भरना ज़रूरी है')].map((part) => part.boundingBox()));
+  assert.ok(box.width > sheet.width - 60, `there is room for a name: ${box.width} of ${sheet.width}`);
+  assert.ok(box.y + box.height <= hint.y, 'the box covers nothing');
   assert.ok(await dialog().getByRole('button', { name: 'पिछला खाना' }).isDisabled());
   await page.locator('.here').waitFor();
   assert.deepEqual(await phone.tooTight(), []);
