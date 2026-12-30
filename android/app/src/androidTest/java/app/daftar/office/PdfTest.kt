@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** Marks that a finger makes in a PDF of the phone get into the file. */
+/** Marks that a finger makes in a PDF of the phone, and what is written into its form, get into the file. */
 class PdfTest {
     @get:Rule val phone = Phone()
     private val editor = Editor(phone)
@@ -55,5 +55,53 @@ class PdfTest {
         val found = marks()
         assertEquals(all, found.map { it.split(" ").take(if (it.startsWith("note")) 1 else 2).joinToString(" ") })
         assertEquals("यहाँ नक़्शा जोड़ना", found[1].split(" ").drop(2).joinToString(" "))
+    }
+
+    /** What is in fields of the form. */
+    private fun values(vararg names: String) = (phone.js("(all => ${JSONArray(names)}.map((name) => String((({ text, isOn }) => text ?? isOn)(all.find((one) => one.name === name)))))(Daftar.fieldsInPdf(Asc.editor))") as JSONArray)
+        .let { all -> List(all.length(), all::getString) }
+
+    /** Brings a field into view and touches it. */
+    private fun tapField(name: String) {
+        val id = phone.js("Daftar.fieldsInPdf(Asc.editor).find((one) => one.name === '$name').id")
+        phone.js("void Daftar.goToPdfField(Asc.editor, '$id')")
+        phone.untilQuiet()
+        val place = phone.js("(({ left, top, right, bottom }, { x, y }) => [x + (left + right) / 2, y + (top + bottom) / 2])(Daftar.pdfFieldSeen(Asc.editor, '$id'), document.getElementById('holder').getBoundingClientRect())") as JSONArray
+        phone.tap(place.getDouble(0), place.getDouble(1))
+    }
+
+    @Test fun aFormIsFilledInAndSigned() {
+        val before = phone.sample("form.pdf")
+        val file = phone.addFile("फ़ॉर्म.pdf", before)
+        editor.open(file)
+        tapField("name")
+        phone.untilKeyboard() // by itself here too
+        phone.untilQuiet()
+        phone.write("क्षितिज श्रीवास्तव")
+        phone.picture("a field of a form")
+        phone.tap("dialog .button")
+        phone.untilDone("the name is there") { values("name") == listOf("क्षितिज श्रीवास्तव") }
+        tapField("agree")
+        phone.untilDone("the box is ticked") { values("agree") == listOf("true") }
+
+        tapField("signature")
+        phone.tap("dialog .pad") // it is there and lies still
+        phone.tap("dialog .pad + .ways [aria-label]:last-child") // the point goes
+        val pad = phone.js("(({ x, y, width, height }) => [x + width / 4, y + height / 3, width / 2, height / 3])(document.querySelector('dialog .pad').getBoundingClientRect())") as JSONArray
+        phone.drag(pad.getDouble(0), pad.getDouble(1), pad.getDouble(2), pad.getDouble(3))
+        phone.picture("signing with a finger")
+        phone.tap("dialog .button")
+        phone.untilDone("the signature is there") { marks().singleOrNull() == "ink 1A237E" }
+        phone.picture("a form with a signature")
+        editor.save()
+
+        val after = phone.read(file)
+        phone.keep("फ़ॉर्म.pdf", after)
+        assertArrayEquals("the old part of the file", before, after.copyOf(before.size))
+        phone.tap("#back")
+        phone.untilHome()
+        editor.open(file)
+        assertEquals(listOf("क्षितिज श्रीवास्तव", "true"), values("name", "agree"))
+        assertEquals(listOf("ink 1A237E"), marks())
     }
 }

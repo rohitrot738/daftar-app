@@ -1,11 +1,11 @@
 {
-  "version": "0.6.3",
-  "code": 603,
-  "size": 37703886,
-  "sha256": "0a43dc8083b2aee671792e603a9836959dd5ea6ec31b90bc3063a0fe73172095",
+  "version": "0.6.4",
+  "code": 604,
+  "size": 37733170,
+  "sha256": "1a48719c0b3b42e9144e0fdaeb236fb45c7539e755ca012aa8202dec68fa5cda",
   "oldestAndroid": 26,
   "notes": {
-    "hi": "PDF पर अब निशान लगते हैं: हाइलाइट, अंडरलाइन और काटने की लकीर।\nPDF पर उँगली या स्टाइलस से लिखना, हाइलाइटर पेन और रबर।\nपन्ने पर नोट, और किसी निशान पर टिप्पणी और जवाब। सब उसी PDF में सेव होता है और दूसरे ऐप में भी दिखता है।",
-    "en": "Marks in a PDF: highlight, underline and strike through.\nWrite in a PDF with a finger or a stylus, with a highlighter and an eraser.\nNotes on a page, and comments with answers on a mark. All of it is saved in the PDF and seen in other apps."
+    "hi": "PDF जल्दी खुलती है, और पन्ने उँगली के साथ बिना अटके चलते हैं।\nठीक हुआ: PDF सेव करने के बाद आगे के पन्नों पर जाते ही \"ऐप में गड़बड़ हो गई\" आता था।\nPDF के फ़ॉर्म भरना: टेक्स्ट, तारीख़, निशान और सूची। जोड़-घटाव फ़ॉर्म ख़ुद करता है।\nPDF के पन्ने पर कहीं भी टेक्स्ट, सही का निशान, क्रॉस और आज की तारीख़ लिखना।\nउँगली से साइन करना। साइन फ़ोन में रहता है, तो अगली बार दोबारा नहीं करना पड़ता।",
+    "en": "PDFs open faster, and their pages follow the finger without stopping.\nFixed: after saving a PDF, going on to its other pages could end in \"Something went wrong in the app\".\nFill in PDF forms: text, dates, ticks and lists. The form does its sums itself.\nWrite text, ticks, crosses and today's date anywhere on a page of a PDF.\nSign with a finger. The phone keeps the signature for the next time."
   }
 }

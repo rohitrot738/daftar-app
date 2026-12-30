@@ -114,6 +114,25 @@ test('days', async () => {
   assert.deepEqual(last.formulas, ['AND(TODAY()-FLOOR(A3,1)<=6,FLOOR(A3,1)<=TODAY())']);
 });
 
+test('the first hours of a day belong to it, though it is still the day before in Greenwich', async () => {
+  await page.evaluate((from) => { // half past one on the first of January
+    const Real = window.realDate = Date, more = Real.parse(from) - Real.now();
+    window.Date = class extends Real {
+      constructor(...parts) { super(...(parts.length ? parts : [Real.now() + more])); }
+      static now() { return Real.now() + more; }
+    };
+  }, '2026-12-31T20:00:00Z');
+  try {
+    await write({ A1: '=TODAY()\n=TODAY()-1\n=TODAY()\n=TODAY()-1' }, 'A1:A2');
+    await make('date', {}, ['ruleWhen', 'today']);
+    await choose('A3:A4');
+    await make('date', {}, ['ruleWhen', 'thisMonth']);
+    assert.deepEqual([await seen('A1'), await seen('A2'), await seen('A3'), await seen('A4')], ['FFC7CE', 'FFFFFF', 'FFC7CE', 'FFFFFF']);
+  } finally {
+    await page.evaluate(() => { window.Date = window.realDate; });
+  }
+});
+
 test('the same ones, the largest and the smallest, and the average', async () => {
   await write({ A1: '1\n2\n2\n9' }, 'A1:A4');
   await make('duplicate');
