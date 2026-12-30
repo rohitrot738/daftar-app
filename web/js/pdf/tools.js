@@ -24,9 +24,10 @@ export function createTools(bar, page) {
     { id: 'marks', name: t('pdf.marks'), icon: 'notes', run: page.marks },
     { id: 'search', name: t('search'), icon: 'search', run: page.search },
     { id: 'page', name: t('pdf.goTo'), text: () => `${pdf.current() + 1}/${pdf.count()}`, run: page.page },
-    { id: 'contents', name: t('pdf.contents'), icon: 'list', isOff: () => !pdf.contents().length, hint: 'pdf.noContents', run: page.contents },
+    { id: 'contents', name: t('pdf.contents'), icon: 'list', isOff: () => !pdf.hasContents(), hint: 'pdf.noContents', run: page.contents },
     { id: 'fit', name: t('pdf.fitPage'), icon: 'arrow-autofit-height', isOn: page.isWhole, run: page.fit },
     { id: 'night', name: t('pdf.night'), icon: 'moon', isOn: page.isDark, run: page.night },
+    { id: 'arrange', name: t('pages.arrange'), icon: 'files', run: page.arrange },
     { id: 'send', name: t('button.send'), icon: 'share', run: page.send },
   ]];
 

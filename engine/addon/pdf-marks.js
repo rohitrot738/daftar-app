@@ -13,10 +13,9 @@
 	const LEAST = 0.01; // points: the engine cannot place a stroke without any width or height
 	const Api = AscCommon.PDFEditorApi.prototype;
 
-	// ---- what the file had when it was opened ----
+	// ---- what the file has ----
 
-	let known = null; // the numbers of the marks and fields that the engine took over from the file
-	let before = 0; // how many marks and answers
+	let strange = new Set(); // the numbers of the marks and fields in the file that the engine did not take over
 
 	const make = Api.initDocumentRenderer;
 	Api.initDocumentRenderer = function () {
@@ -27,13 +26,35 @@
 		const viewer = this.DocumentRenderer, open = viewer.openAnnots;
 		viewer.openAnnots = function () {
 			open.apply(this, arguments);
-			known = numbersIn(this.getPDFDoc());
-			this.getPDFDoc().widgets.forEach(function (field) { field._wasChanged = false; }); // the engine takes some for changed that nobody has touched
-			before = amountIn(this.getPDFDoc());
+			strange = new Set();
+			learn(this, new Set());
 		};
 	};
 
-	const amountIn = (doc) => doc.annots.reduce(function (all, mark) { return all + 1 + mark.GetReplies().length; }, 0);
+	/** After opening, or when another file was added to it. before: the numbers that it had until then */
+	Daftar["learnOfPdf"] = learn;
+	function learn(viewer, before) {
+		const doc = viewer.getPDFDoc(), taken = numbersIn(doc);
+		numbersInFile(viewer).forEach(function (number) {
+			if (before.has(number))
+				return;
+			strange.delete(number); // that was another one, of a file that is no longer in it
+			if (!taken.has(number))
+				strange.add(number);
+		});
+		doc.widgets.forEach(function (field) { // the engine takes some for changed that nobody has touched
+			if (!before.has(field.GetApIdx()))
+				field._wasChanged = false;
+		});
+	}
+
+	const numberOf = (info) => info["AP"]["i"];
+	Daftar["numbersInPdf"] = numbersInFile;
+	/** The numbers of all marks, answers and fields that the file has by itself. */
+	function numbersInFile(viewer) {
+		const native = viewer.file.nativeFile;
+		return new Set(native["getAnnotationsInfo"]().concat(native["getInteractiveFormsInfo"]()["Fields"] || []).map(numberOf));
+	}
 	function numbersIn(doc) {
 		const numbers = new Set();
 		doc.annots.forEach(function (mark) {
@@ -82,20 +103,29 @@
 		});
 	};
 
+	/** Whether pages were turned, moved, taken out or added. */
+	function hasOtherPages(viewer) {
+		const pages = viewer.file.pages;
+		return pages.length !== viewer.file.originalPagesCount || pages.some(function (page, i) { return i !== page.originIndex || page.Rotate !== page.originRotate; });
+	}
+	/** Of the marks and fields that the file has by itself, those that somebody took out. */
+	function goneFrom(viewer, inFile) {
+		const now = numbersIn(viewer.getPDFDoc());
+		return Array.from(inFile).filter(function (number) { return !now.has(number) && !strange.has(number); });
+	}
+
 	/**
 	 * What has changed since the file was opened, for the converter to put into it. The engine would write marks anew that nobody
 	 * has touched, in its own way, and take out those that it does not know. Here every other mark stays as the file has it.
 	 * @returns {Uint8Array|null} null: nothing
 	 */
 	Daftar["pdfChanges"] = function (api) {
-		const viewer = api.DocumentRenderer, doc = viewer.getPDFDoc(), native = viewer.file.nativeFile, now = numbersIn(doc);
+		const viewer = api.DocumentRenderer, doc = viewer.getPDFDoc(), native = viewer.file.nativeFile, inFile = numbersInFile(viewer);
 		const things = doc.annots.concat(doc.widgets);
-		const isChanged = (thing) => thing.IsChanged() || !known.has(thing.GetApIdx());
-		const isTouched = Array.from(known).some(function (number) { return !now.has(number); }) || things.some(isChanged) ||
-			doc.annots.some(function (mark) { return mark.GetReplies().some(isChanged); });
-		if (!isTouched)
+		const isChanged = (thing) => thing.IsChanged() || !inFile.has(thing.GetApIdx());
+		if (!hasOtherPages(viewer) && !goneFrom(viewer, inFile).length && !things.some(isChanged) && !doc.annots.some(function (mark) { return mark.GetReplies().some(isChanged); }))
 			return null;
-		const isKnown = (info) => known.has(info["AP"]["i"]);
+		const isKnown = (info) => !strange.has(numberOf(info));
 		const marks = native["getAnnotationsInfo"], fields = native["getInteractiveFormsInfo"];
 		native["getAnnotationsInfo"] = function () { return marks.call(native).filter(isKnown); };
 		native["getInteractiveFormsInfo"] = function () {
@@ -112,35 +142,53 @@
 		}
 	};
 
+	/** [width, height, how far it is turned]: points and degrees */
+	function sizeOf(page) {
+		const inPoints = (size) => Math.round(size * 72 / page.Dpi);
+		return [inPoints(page.W), inPoints(page.H), (page.Rotate % 360 + 360) % 360];
+	}
+
 	/**
 	 * What the file has with these changes, for lookIntoPdf() to find it there.
-	 * @returns {{pages: number, marks: number, texts: Object<string, string>}} how many pages and marks. texts: what was written into the fields of a form, by their names
+	 * @returns {{pages: number, marks: number, sizes: number[][], texts: Object<string, string>, isLess: boolean}} how many pages and marks, and each page as sizeOf() tells it.
+	 *   texts: what was written into the fields of a form, by their names. isLess: something was taken out of the file
 	 */
 	Daftar["pdfCounts"] = function (api) {
-		const viewer = api.DocumentRenderer;
+		const viewer = api.DocumentRenderer, doc = viewer.getPDFDoc(), pages = viewer.file.pages, inFile = numbersInFile(viewer), gone = new Set(goneFrom(viewer, inFile));
+		const isThere = (function (left) { return function (info) { return left.has(info["page"]) && !gone.has(numberOf(info)); }; })(new Set(pages.map(function (page) { return page.originIndex; })));
+		const added = doc.annots.filter(function (mark) { return 0 <= mark.GetPage(); }).flatMap(function (mark) { return [mark].concat(mark.GetReplies()); });
 		return {
-			"pages": viewer.file.pages.length, "marks": viewer.file.nativeFile["getAnnotationsInfo"]().length + amountIn(viewer.getPDFDoc()) - before,
-			"texts": Daftar["textsWritten"](api)
+			"pages": pages.length, "sizes": pages.map(sizeOf), "texts": Daftar["textsWritten"](api),
+			"marks": viewer.file.nativeFile["getAnnotationsInfo"]().filter(isThere).length + added.filter(function (mark) { return !inFile.has(mark.GetApIdx()); }).length,
+			"isLess": 0 < gone.size || pages.filter(function (page) { return undefined !== page.originIndex; }).length < viewer.file.originalPagesCount
 		};
 	};
 
-	/** What is in a finished file. @returns {{pages: number, marks: number, texts: Object<string, string>}|null} null: it does not open */
+	/** What is in a finished file. @returns {{pages: number, marks: number, sizes: number[][], texts: Object<string, string>}|null} null: it does not open */
 	Daftar["lookIntoPdf"] = function (bytes, password) {
+		return withPdf(bytes, password, function (file) {
+			return file.isValid() ? {
+				"pages": file.pages.length, "marks": file.nativeFile["getAnnotationsInfo"]().length, "sizes": file.pages.map(sizeOf),
+				"texts": Daftar["textsInPdf"](file.nativeFile["getInteractiveFormsInfo"]())
+			} : null;
+		});
+	};
+	/** Opens another file for a moment. fn gets it, also when it is still locked. @returns {*} what fn has made of it. null: it does not open */
+	Daftar["withPdf"] = withPdf;
+	function withPdf(bytes, password, fn) {
 		const viewer = window["AscViewer"], shown = window["drawingFile"];
 		let file;
 		try {
 			file = viewer.createFile(bytes);
 			if (file && file.isNeedPassword())
 				viewer.setFilePassword(file, password);
-			return file && file.isValid() ? {
-				"pages": file.pages.length, "marks": file.nativeFile["getAnnotationsInfo"]().length, "texts": Daftar["textsInPdf"](file.nativeFile["getInteractiveFormsInfo"]())
-			} : null;
+			return file ? fn(file) : null;
 		} finally {
 			if (file)
 				file.close();
 			window["drawingFile"] = shown;
 		}
-	};
+	}
 
 	// ---- when ----
 
@@ -190,7 +238,7 @@
 	 */
 	Daftar["marksInPdf"] = function (api) {
 		const places = new Map();
-		const marks = api.DocumentRenderer.getPDFDoc().annots.filter(isMark);
+		const marks = api.DocumentRenderer.getPDFDoc().annots.filter(function (mark) { return isMark(mark) && 0 <= mark.GetPage(); }); // the marks of a page that was taken out are still there
 		marks.forEach(function (mark) { places.set(mark, boxOf(mark)); });
 		marks.sort(function (one, other) { return one.GetPage() - other.GetPage() || places.get(one)[1] - places.get(other)[1]; });
 		return marks.map(function (mark) {

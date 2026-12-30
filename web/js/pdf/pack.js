@@ -2,7 +2,7 @@
 // The file itself lies beside it, as `base` among the media (see drafts.js), for it is large and stays the same.
 
 /**
- * @param {{base: string, password: string, pages: number, marks: number, texts: Object<string, string>, changes: Uint8Array|null}} what  pages, marks: how many the file has with the changes. texts: what was written into the fields of a form, by their names
+ * @param {{base: string, password: string, changes: Uint8Array|null}} what  and besides that what pdfCounts() in engine/addon/pdf-marks.js says of the file with the changes
  * @returns {Uint8Array}
  */
 export function pack({ changes, ...what }) {

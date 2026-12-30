@@ -109,6 +109,9 @@ class Editor(private val phone: Phone) {
         if (choice != null) pressTool("#panel", choice)
     }
 
+    /** A tool in the row of a sheet. */
+    fun sheetTool(row: String, id: String) = pressTool(row, id)
+
     private fun pressTool(row: String, id: String) {
         press("$row [data-tool=$id]", within = row)
         used += id
