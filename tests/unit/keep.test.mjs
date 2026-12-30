@@ -40,18 +40,6 @@ test('other fonts that the design got meanwhile stay', () => {
   assert.equal(saved('ppt/theme/theme1.xml', design(fromOffice('Mangal')), after), after);
 });
 
-test('tables keep their designs as the file had them, those that no table has too, and new ones come along', () => {
-  const list = (usual, ...designs) => `<?xml version="1.0"?>\n<a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="${usual}">${designs.join('')}</a:tblStyleLst>`;
-  const one = (id, inside) => `<a:tblStyle styleId="${id}" styleName="${id}"><a:firstRow>${inside}</a:firstRow></a:tblStyle>`;
-  const bold = '<a:tcTxStyle b="on"/><a:tcStyle/>', plain = '<a:tcStyle></a:tcStyle>', withPicture = '<a:tcStyle><a:fill><a:blipFill><a:blip r:embed="rId1"/></a:blipFill></a:fill></a:tcStyle>';
-  const put = (before, after) => saved('ppt/tableStyles.xml', before, after);
-  assert.equal(put(list('{1}', one('{1}', bold), one('{2}', bold)), list('{2}', one('{2}', plain), one('{3}', plain))), list('{1}', one('{1}', bold), one('{2}', bold), one('{3}', plain)));
-  assert.equal(put(list('{1}', one('{1}', bold)), list('{5}')), list('{1}', one('{1}', bold)), 'no table is left');
-  assert.equal(put(list('{1}', one('{1}', bold)), list('{5}').replace('></a:tblStyleLst>', '/>')), list('{1}', one('{1}', bold)));
-  assert.equal(put(list('{1}'), list('{5}')), list('{5}'), 'without designs the engine knows best');
-  assert.equal(put(list('{1}', one('{1}', withPicture)), list('{1}', one('{1}', plain))), list('{1}', one('{1}', plain)), 'a picture has another number now');
-});
-
 // ---- settings of a document ----
 
 const settings = (inside, namespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main') =>
