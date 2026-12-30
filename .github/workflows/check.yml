@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.2 063f7d9 only=pdf-view"
+run-name: "v0.6.3 442e4d1 only=pdf-marks"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.2"
-      only: "pdf-view"
+      version: "v0.6.3"
+      only: "pdf-marks"
