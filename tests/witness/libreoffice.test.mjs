@@ -1,9 +1,9 @@
 // Every kind of file that the app saves, opened by another program: a test that reads it with the app's own code would
-// share its mistakes. Not in every run of GitHub: npm run test:witness, or the input "witness" of build-apk.yml
+// share its mistakes. GitHub has no LibreOffice, so this runs by hand: npm run test:witness
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { at, button, dialog, fixture, newestFile, newPhoneForEachTest, openFile, page, phone, ready, save, says, start, startNew, tap, write } from '../support/app.mjs';
-import { difference, explain, IN_CHART, look } from '../support/libreoffice.mjs';
+import { difference, IN_CHART, look } from '../support/libreoffice.mjs';
 
 newPhoneForEachTest();
 
@@ -63,7 +63,6 @@ for (const [kind, [type, ...names]] of Object.entries(FILES)) {
         assert.deepEqual(difference(wordsOf(found[i]), wordsOf(found[i + done.length]).map((word) => word.replace(TYPED, ''))).gone, []);
         return;
       }
-      if (added.some((line) => !line.includes(TYPED))) t.diagnostic(`${name}.${kind} is different: ${explain(gone, added).join('\n')}`);
       assert.deepEqual(added.filter((line) => !line.includes(TYPED)), []);
       const before = added.map((line) => line.replace(TYPED, '').replace(/ "" \([^)]*\)/, ''));
       assert.deepEqual(gone, before.filter((line) => gone.includes(line)));

@@ -10,7 +10,7 @@
   "scripts": {
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:browser": "npm run -s build && node --test \"tests/browser/*.test.mjs\"",
-    "test:witness": "npm run -s build && node --test \"tests/witness/libreoffice.test.mjs\"",
+    "test:witness": "npm run -s build && node --test \"tests/witness/*.test.mjs\"",
     "build": "node scripts/build-web.mjs"
   },
   "devDependencies": {

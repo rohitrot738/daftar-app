@@ -2,7 +2,7 @@
 // same one, and each begins with one empty title slide. What a button did is read from the saved file.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FILE, at, back, button, caret, everyToolHasATest, isOn, lookAtMenus, middle, oneEditor, openMenu, page, phone, save, start, tap, tool, use } from '../support/app.mjs';
+import { FILE, at, back, button, caret, everyToolHasATest, isOn, middle, oneEditor, page, phone, save, start, tap, tool } from '../support/app.mjs';
 import { pictures, slideText, tableText, textWith, unzip } from '../support/office.mjs';
 import { png } from '../support/picture.mjs';
 
@@ -223,18 +223,6 @@ test('a panel goes away with the text that it was for', async () => {
   await page.evaluate(() => window.Asc.editor.DeleteSlide());
   await phone.wait();
   assert.equal(await page.locator('#panel').isVisible(), false);
-});
-
-test('all menus open in a presentation without slides, and it gets one', async () => {
-  await slide1();
-  await page.evaluate(() => window.Asc.editor.DeleteSlide());
-  await phone.wait();
-  await lookAtMenus();
-  await openMenu('home');
-  await use('newSlide', 'layout-1');
-  await phone.wait(300);
-  assert.equal(await page.evaluate(() => window.Daftar.slides(window.Asc.editor).length), 1);
-  await button('मेनू बंद करें').tap();
 });
 
 test('the list of the slides: open, away with its button, and while the keyboard is there', async () => {

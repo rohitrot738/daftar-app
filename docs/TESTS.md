@@ -5,9 +5,7 @@
 | छोटी जाँचें: फ़ाइल पढ़ना, सेटिंग, बैकअप के नियम | `npm test` | यहाँ और GitHub पर |
 | पूरा ऐप, फ़ोन के आकार के Chromium में | `npm run test:browser` | यहाँ और GitHub पर |
 | Android ऐप, एमुलेटर में (Android 15; 14 और 16 माँगने पर) | `scripts/check.sh` | GitHub पर |
-| सेव की हुई फ़ाइलें LibreOffice में | `npm run test:witness`, या `scripts/check.sh … witness=true` | जहाँ LibreOffice हो, और माँगने पर GitHub पर |
-| दूसरे प्रोग्रामों की असली PowerPoint फ़ाइलें, हर मेनू का एक काम, और LibreOffice से मिलान | `scripts/check.sh … witness=true` | माँगने पर GitHub पर |
-| ब्राउज़र की सारी जाँचें Chromium 103 या 111 में | `scripts/check.sh … chromium=103` | माँगने पर GitHub पर |
+| सेव की हुई फ़ाइलें LibreOffice में | `npm run test:witness` | सिर्फ़ जहाँ LibreOffice हो, इसलिए हाथ से |
 
 `scripts/check.sh <x2t.zip> <daftar-app का clone>` आखिरी commit को public repo `daftar-app` की शाखा `checks` में भेजता है, और GitHub
 वहीं सब कुछ बनाकर जाँचता है। वहाँ सिर्फ़ वही source जाता है जो सबको मिल सकता है। कुछ ही जाँचें चलानी हों तो उनके नाम दें, जैसे
