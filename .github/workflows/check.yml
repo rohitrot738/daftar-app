@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.0 98ea206 only=embedded popup-word clip engine-word engine-cell engine-slide sheet-pages"
+run-name: "v0.6.3 a678416 only=pdf-edit pdf-view"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.0"
-      only: "embedded popup-word clip engine-word engine-cell engine-slide sheet-pages"
+      version: "v0.6.3"
+      only: "pdf-edit pdf-view"

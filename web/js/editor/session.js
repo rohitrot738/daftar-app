@@ -18,6 +18,7 @@ const LONGEST = 15000; // or when changes have gone on for this long
  *   'unsaved' → 'save' | 'discard' | 'stay'
  *   'heavy' the phone may have trouble with the file → 'open' | 'cancel'
  *   'readonly' the file may only be read, 'changed' another app has changed it since,
+ *   'signed' somebody has signed it, and the signature is for the file as it was → 'copy' | 'cancel'
  *   'loss' {features} it has parts that the engine does not keep → 'copy' | 'cancel'
  *   'converted' {features} it is in another format, which the app does not write → 'copy' | 'cancel'
  *   'send' {features} the file that goes out will be without these parts → 'send' | 'cancel'
@@ -26,7 +27,7 @@ const LONGEST = 15000; // or when changes have gone on for this long
 export function createSession({ type, engine, converter, platform, drafts, recents, ask, askPassword }) {
   let id = newId(); // of the backup
   let file = null; // where it is on the phone; null for a new document
-  let original = null; // {digest, parts, counts, ext} of that file when it was opened or last saved. counts: what the engine had. ext: only of another format
+  let original = null; // {digest, parts, counts, ext, isSigned} of that file when it was opened or last saved. counts: what the engine had. ext: only of another format
   let password; // of that file, or the one that it gets
   let kept; // what the engine does not carry (converter/keep.js)
   let closed = false;
@@ -76,11 +77,11 @@ export function createSession({ type, engine, converter, platform, drafts, recen
     const { bytes, ext } = modern;
     if (converter.isHeavy(bytes, type) && await ask('heavy', { name: info.name }) !== 'open') return false;
     const { bin, media, parts, kept: ofFile } = await converter.toEditor(bytes, type);
-    await engine.open(bin, media);
+    if (await engine.open(bin, media) === false) return false;
     keep(ofFile);
     file = info;
     ({ password } = modern);
-    original = { digest: await digest(found), parts, counts: engine.counts(), ext };
+    original = { digest: await digest(found), parts, counts: engine.counts(), ext, isSigned: engine.isSigned?.() };
     state.name = baseName(info.name);
     if (!info.passing) await recents.add(info, type).catch(() => {});
   });
@@ -316,6 +317,7 @@ export function createSession({ type, engine, converter, platform, drafts, recen
     if (original.ext) return ['converted', { features }];
     if (!file.writable) return ['readonly', {}];
     if (await digest(await platform.readFile(file.id)) !== original.digest) return ['changed', {}];
+    if (original.isSigned) return ['signed', {}];
     return features.length ? ['loss', { features }] : null;
   }
 
@@ -352,10 +354,10 @@ export function createSession({ type, engine, converter, platform, drafts, recen
     return { name: safeName(state.name, type), mime, bytes: await protect(bytes, password) };
   });
 
-  const pdf = () => prepare(async () => {
+  const pdf = () => (type === 'pdf' ? forSending() : prepare(async () => {
     const pages = engine.pages(safeName(state.name, type));
     return { name: pdfName(state.name), mime: PDF, bytes: await converter.toPdf(pages, await engine.media(), engine.fonts()) };
-  });
+  }));
 
   /**
    * The file for people with another program, or as a template. It never has the password.

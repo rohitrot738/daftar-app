@@ -1,6 +1,6 @@
 // Details of drawings that the engine reads but does not write when it saves: space above and below a line in percent
 // of the height of its letters, and where the middle of a round gradient is. Most designs of slides have both. And distances
-// that became a little shorter each time. And that letters take their font from the design.
+// that became a little shorter each time.
 // Compiled together with each editor.
 (function () {
 	// ---- space around lines ----
@@ -70,25 +70,9 @@
 				stream.Seek2(from);
 				keepBoxes(stream, path);
 				stream.Seek2(end);
-			} else if (fill && isWithoutColours(stream, from)) { // nothing is seen of it in PowerPoint. The engine paints it black
-				fill.fill = new AscFormat.CNoFill();
 			}
 			return fill;
 		};
-	}
-
-	function isWithoutColours(stream, from) {
-		const at = stream.cur;
-		stream.Seek2(from + 4);
-		const isGradient = Asc.c_oAscFill.FILL_TYPE_GRAD === stream.GetUChar();
-		if (isGradient) {
-			stream.Skip2(4);
-			skipAttributes(stream);
-			stream.Skip2(5);
-		}
-		const result = isGradient && 0 === stream.GetULong();
-		stream.Seek2(at);
-		return result;
 	}
 
 	function keepBoxes(stream, path) {
@@ -143,20 +127,6 @@
 			writer.Seek(end);
 		};
 	}
-
-	// ---- letters that take their font from the design ----
-
-	// To draw, the engine takes the looks of some letters together and puts the real font in the place of the design's.
-	// But what it had taken were the names in the file themselves: saved like this, letters did not follow the design
-	// any more when somebody chose other fonts for it.
-	const Look = AscCommonWord.CTextPr.prototype, putFonts = Look.ReplaceThemeFonts;
-	Look.ReplaceThemeFonts = function () {
-		if (this.RFonts)
-			this.RFonts = this.RFonts.Copy();
-		if (this.FontFamily)
-			this.FontFamily = {Name: this.FontFamily.Name, Index: this.FontFamily.Index};
-		putFonts.apply(this, arguments);
-	};
 
 	// ---- every reader and writer: the engine makes new ones all the time, and one of each is there already ----
 
