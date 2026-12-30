@@ -143,4 +143,6 @@ test('the sound of a transition stays, with its name, and so does a transition t
   assert.match((await again('<p:transition><p:sndAc><p:endSnd/></p:sndAc></p:transition>')).xml(slide), /<p:sndAc><p:endSnd\/><\/p:sndAc>/);
   const newer = (await again('<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main" Requires="p15"><p:transition xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="1250"><p15:prstTrans prst="airplane"/></p:transition></mc:Choice><mc:Fallback><p:transition><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>')).xml(slide);
   assert.match(newer, /<mc:Choice[^>]* xmlns:p15="[^"]*" Requires="p15"><p:transition[^>]* p14:dur="1250"><p15:prstTrans prst="airplane">/);
+  for (const nothing of ['<p:transition/>', '<p:transition spd="slow" advClick="1"></p:transition>']) assert.doesNotMatch((await again(nothing)).xml(slide), /p:transition|AlternateContent/);
+  for (const time of ['advClick="0"', 'advTm="3000"']) assert.match((await again(`<p:transition ${time}/>`)).xml(slide), new RegExp(`<p:transition[^>]* ${time}`));
 });

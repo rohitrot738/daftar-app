@@ -1,5 +1,5 @@
 name: Check
-run-name: "v0.6.3 fff0f88 only=pdf-marks"
+run-name: "v0.6.0 a5e5c83 only=slide-transitions rare slide-show"
 on:
   push:
     branches: [checks]
@@ -9,5 +9,5 @@ jobs:
   check:
     uses: ./.github/workflows/build-apk.yml
     with:
-      version: "v0.6.3"
-      only: "pdf-marks"
+      version: "v0.6.0"
+      only: "slide-transitions rare slide-show"

@@ -4,7 +4,7 @@ import { passOn } from '../lock.js';
 import { sectionsPart } from './slide-sections.js';
 
 /** For parts that are of no use without a slide. */
-export const WITH_SLIDE = { isOff: (now) => !now.slides, hint: 'noSlide' };
+export const WITH_SLIDE = { isOff: (now) => !now.slides, hint: 'noSlide', isEmpty: true };
 
 const LAYOUTS = { // as every new file calls them
   'Title Slide': 'title', 'Title and Content': 'content', 'Section Header': 'section', 'Two Content': 'two', Comparison: 'comparison', 'Title Only': 'titleOnly', Blank: 'blank',

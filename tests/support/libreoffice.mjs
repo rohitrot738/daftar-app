@@ -37,6 +37,21 @@ export function difference(before, after) {
   return { gone: without(before, after), added: without(after, before) };
 }
 
+/** For a report: what is different in lines that are alike, each only once, and the others whole. */
+export function explain(gone, added) {
+  const parts = (line) => line.trim().replace(/[<>]/g, '').split(/ (?=[\w-]+=)/), left = gone.map(parts), found = {};
+  const say = (text) => { found[text] = (found[text] ?? 0) + 1; };
+  for (const line of added) {
+    const now = parts(line), alike = left.map((before) => (before[0].split(' ')[0] === now[0].split(' ')[0] ? before.filter((part) => now.includes(part)).length : 0));
+    const at = alike.indexOf(Math.max(1, ...alike));
+    if (at < 0) { say(`new: ${line.trim()}`); continue; }
+    const [before] = left.splice(at, 1);
+    say(`${now[0].split(' ')[0]}: ${before.filter((part) => !now.includes(part)).map((part) => `-${part}`).join(' ')} ${now.filter((part) => !before.includes(part)).map((part) => `+${part}`).join(' ')}`);
+  }
+  for (const before of left) say(`missing: ${before.join(' ')}`);
+  return Object.entries(found).map(([text, count]) => `${count} × ${text.slice(0, 500)}`);
+}
+
 // ---- XML ----
 
 const ENTITIES = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
@@ -199,7 +214,11 @@ function readStyles(file) {
     if (style.name === 'style:default-style') usual[family] = style;
     if (style.name === 'style:style') styles[`${family} ${name}`] = style;
   }
-  const own = (style) => Object.assign({}, ...(style?.children ?? []).filter(({ name }) => /-properties$/.test(name)).map(({ attributes }) => cared(attributes)));
+  // It tells fonts of one name apart, as "Cambria1", when the file says different things about them.
+  const fonts = Object.fromEntries(childrenOf(file, 'office:font-face-decls').flatMap((part) => part.children).filter(({ attributes }) => attributes)
+    .map(({ attributes }) => [attributes['style:name'], attributes['svg:font-family']?.replace(/^'|'$/g, '')]));
+  const byName = (attributes) => Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, /^style:font-name/.test(key) ? fonts[value] ?? value : value]));
+  const own = (style) => Object.assign({}, ...(style?.children ?? []).filter(({ name }) => /-properties$/.test(name)).map(({ attributes }) => cared(byName(attributes))));
   return function lookOf(family, name) {
     const style = styles[`${family} ${name}`], parent = style?.attributes['style:parent-style-name'];
     return known[`${family} ${name}`] ??= { ...(parent ? lookOf(family, parent) : family === 'text' ? {} : own(usual[family])), ...own(style) };

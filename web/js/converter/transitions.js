@@ -11,6 +11,8 @@ const AS_ATTRIBUTE = /(<([\w]+:\w+)\b[^>]*?) daftar="([^"]*)"([^>]*?)(?:\/>|>\s*
 const EFFECT_SOUND = /<p:audio\b[^>]*>(?:(?!<\/p:audio>)[^])*<\/p:audio>/g, TARGET = /<p:tgtEl>\s*<p:sndTgt\b[^>]*\/>\s*<\/p:tgtEl>/, IN_EFFECT = 'daftar/';
 const MARKED = /<p:audio\b[^>]*>\s*<p:cMediaNode\b[^>]*>\s*<p:cTn\b[^>]*? evtFilter="daftar\/([^"]*)"[^]*?<\/p:audio>/g;
 const hasSounds = (xml) => /<p:sndAc|<p:sndTgt/.test(xml);
+// One that shows nothing, and the next slide comes with a tap, as always. The engine gives it to every slide that has none.
+const NOTHING = /<p:transition\b(?![^>]*\sadv(?:Tm=|Click="(?:0|false)"))[^>]*?(?:\/>|>\s*<\/p:transition>)/g;
 const NAME = 'transition-'; // of its sounds among the media
 const AUDIO = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/audio';
 const relationsOf = (name) => name.replace(/[^/]*$/, '_rels/$&.rels');
@@ -69,6 +71,7 @@ export function tidyTransitions(bytes, sounds) {
     const used = new Map(); // file → id of the relationship
     const linkOf = (file) => { if (!used.has(file)) used.set(file, `rIdSound${used.size + 1}`); return used.get(file); };
     const before = text(name), after = before.replace(/<mc:AlternateContent\b[^>]*>\s*<mc:Choice\b[^>]*>\s*(<p:transition\b[^]*?)<\/mc:Choice>\s*<mc:Fallback>\s*(<p:transition\b[^]*?)<\/mc:Fallback>\s*<\/mc:AlternateContent>/, wrap)
+      .replace(NOTHING, '')
       .replace(TRANSITION, (all) => all.replace(AS_ATTRIBUTE, (tag, start, kind, mark, end) => {
         const [how, title, file] = mark.split('/'), base = `${start}${end}/>`;
         if (how === 'end') return `${base}<p:sndAc><p:endSnd/></p:sndAc>`;
@@ -93,6 +96,7 @@ export function tidyTransitions(bytes, sounds) {
 
 /** The converter says of each transition that only the newest PowerPoint knows it, and does not explain all names. */
 function wrap(all, choice, fallback) {
+  if (!choice.replace(NOTHING, '').trim()) return '';
   const [, prefix] = choice.match(/^<p:transition\b[^>]*>\s*<(\w+):/) ?? [], needed = prefix in SPACES ? prefix : / p14:dur=/.test(choice) ? 'p14' : null;
   if (!needed) return fallback;
   const spaces = [...new Set(['p14', needed])].map((name) => ` xmlns:${name}="${SPACES[name]}"`).join('');
