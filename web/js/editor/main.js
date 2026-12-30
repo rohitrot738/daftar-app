@@ -1,12 +1,13 @@
 // The editor page. Its address says what to open: ?type=word|cell|slide and new=1, file=<id> or draft=<id>.
 import { createConverter } from '../converter/client.js';
 import { createDrafts } from '../drafts.js';
+import { TYPES } from '../files.js';
 import { getPlatform } from '../platform.js';
 import { addressOf, openFound } from '../opening.js';
 import { createRecents } from '../recents.js';
 import { createSettings } from '../settings.js';
 import { setLanguage, t } from '../strings.js';
-import { ask, closeTopmost, make, openSheet, showTexts, toast } from '../ui.js';
+import { ask, askPassword, closeTopmost, make, openSheet, showTexts, toast } from '../ui.js';
 import { createEngine } from './engine.js';
 import { openFileSheet } from './file-sheet.js';
 import { createFileWork } from './file-work.js';
@@ -19,7 +20,6 @@ import { createPost, readList } from './mail-files.js';
 import { openLink } from './open-link.js';
 import { stopPath } from './path-drawing.js';
 import { createPopup } from './popup.js';
-import { button, createQuestions, createSaving, statusOf } from './saving.js';
 import { createSearch } from './search.js';
 import { createSession } from './session.js';
 import { createCellChecks } from './cell-checks.js';
@@ -38,7 +38,7 @@ const type = query.get('type');
 
 const goHome = () => location.replace('/index.html');
 
-let session, saving; // as soon as the engine is there
+let session; // as soon as the engine is there
 const platform = await getPlatform();
 function giveUp() {
   session?.giveUp();
@@ -54,6 +54,20 @@ setLanguage(await settings.get('language'));
 showTexts();
 
 // ---- questions ----
+
+const button = (id) => ({ id, label: t(`button.${id}`) });
+const ANSWERS = { heavy: ['open', 'cancel'], unsaved: ['save', 'discard', 'stay'], readonly: ['copy', 'cancel'], changed: ['copy', 'cancel'], converted: ['copy', 'cancel'], loss: ['copy', 'cancel'], send: ['send', 'cancel'] };
+
+function askBefore(kind, { name, features = [] }) {
+  const values = { name, format: TYPES[type].ext, features: features.map((feature) => t(`feature.${feature}`)).join(', ') };
+  const more = kind === 'converted' && features.length ? ` ${t('ask.converted.without', values)}` : '';
+  return ask({ title: t(`ask.${kind}`), text: t(`ask.${kind}.text`, values) + more, buttons: ANSWERS[kind].map(button) });
+}
+
+async function askForPassword({ name, wrong }) {
+  const { answer, password } = await askPassword({ title: t('password.needed'), text: wrong ? t('password.wrong', { name }) : t('password.needed.text', { name }), buttons: ['open', 'cancel'].map(button) });
+  return answer === 'open' ? password : null;
+}
 
 /** @param {string} yes  the button that says yes */
 const agrees = async (question, yes, values) => await ask({
@@ -71,6 +85,13 @@ const QUESTIONS = { ConfirmReplaceRange: 'replace', ConfirmReplaceFormulaInTable
 
 // ---- state ----
 
+function statusOf({ file, modified, saving, backupFailed }) {
+  if (saving) return 'saving';
+  if (backupFailed) return 'noBackup';
+  if (modified) return 'unsaved';
+  return file ? 'saved' : 'new';
+}
+
 const can = { undo: false, redo: false };
 /** In a file that is only for reading the engine takes nothing back. */
 function showHistory() {
@@ -84,6 +105,57 @@ function showState(state) {
   $('status').textContent = [t(`status.${status}`), ...(lock ? [t(`status.${lock}`)] : tracking ? [t('status.tracking')] : []), ...(refused?.sheet ? [t('status.sheet')] : []), ...(waits ? [t('status.waits')] : [])].join(', ');
   $('file').dataset.status = status;
   showHistory();
+}
+
+// ---- saving and leaving ----
+
+let running = null; // a save and the message about it
+let leaving = false;
+
+function save(action) {
+  return running = attempt(action).finally(() => { running = null; });
+}
+
+async function attempt(action) {
+  const result = await action();
+  if (result === 'saved') {
+    toast(t('saved'));
+    recent = await recents.list();
+  }
+  if (result === 'failed') await explain();
+}
+
+async function saveCopy() {
+  await running;
+  await save(session.saveCopy);
+}
+
+async function explain() {
+  const { problem, name } = session.state;
+  const elsewhere = problem === 'gone' || problem === 'readonly';
+  const answer = await ask({ title: t('notSaved', { name }), text: t(`save.${problem}`), buttons: (elsewhere ? ['copy', 'cancel'] : ['ok']).map(button) });
+  if (answer === 'copy') await attempt(session.saveCopy);
+}
+
+/** @param {() => void} go  where to */
+async function leave(go) {
+  if (leaving) return;
+  leaving = true;
+  await running;
+  if (await session.leave()) return go();
+  leaving = false;
+  await platform.received(); // a file from another app has to come again: this one stays
+  if (session.state.problem) await explain();
+}
+
+/** The engine has met a fault of its own and takes no more changes. */
+async function openAgain() {
+  const { query, complete } = await session.recover();
+  const answer = await ask({
+    title: t('ask.fault'), text: complete ? t('ask.fault.text') : t('ask.fault.lost'), buttons: [button('again'), button('home')],
+  });
+  if (answer === 'again') location.replace(`?${new URLSearchParams({ type, ...query })}`);
+  else goHome();
 }
 
 // ---- buttons ----
@@ -227,22 +299,22 @@ const line = {
 /** The pens as the person has set them, for all files. */
 const pens = { kept: await settings.get('pens'), keep: (now) => settings.set('pens', now) };
 
-const openOther = (type, file) => saving.leave(() => location.replace(addressOf(type, { file })));
+const openOther = (type, file) => leave(() => location.replace(addressOf(type, { file })));
 
 /** What the menu "file" can do. */
 const fileMenu = () => ({
   ...work,
   state: session.state,
-  save: () => saving.save(),
-  saveCopy: () => saving.saveCopy(),
+  save: () => running ?? save(session.save),
+  saveCopy,
   recent: () => recent.filter(({ id }) => id !== session.state.file?.id),
   async openRecent({ id, type, name }) {
     if (await platform.describeFile(id)) openOther(type, id);
     else toast(t('missing', { name }));
   },
-  openNew: (type) => saving.leave(() => location.replace(addressOf(type, { new: 1 }))),
+  openNew: (type) => leave(() => location.replace(addressOf(type, { new: 1 }))),
   openAnother: () => openFound(platform, () => platform.pickFile('document'), (type, { id }) => openOther(type, id), { isTrusted: false }),
-  close: () => saving.leave(goHome),
+  close: () => leave(goHome),
 });
 
 /** Of a sheet from a large screen nearly all may stay in place here, and then nothing can be moved. */
@@ -318,21 +390,21 @@ function start() {
   }
   engine.on('asc_onError', (code, level, about) => {
     const { EditingError, DataValidate } = engine.Asc.c_oAscError.ID;
-    if (code === EditingError) saving.openAgain();
+    if (code === EditingError) openAgain();
     else if (code === DataValidate) checks.refuse(about);
     else toast(t(`problem.${kindOfProblem(engine.Asc, code)}`, { code }));
   });
   for (const id of ['undo', 'redo']) $(id).onclick = () => $(id).ariaDisabled === 'true' || engine[id]();
-  $('save').onclick = saving.save;
-  $('file').onclick = () => openFileSheet(work, session.state, saving.saveCopy);
-  $('back').onclick = () => saving.leave(goHome);
+  $('save').onclick = () => running ?? save(session.save);
+  $('file').onclick = () => openFileSheet(work, session.state, saveCopy);
+  $('back').onclick = () => leave(goHome);
   // A tap on a button must not take the keyboard away from the document.
   document.querySelector('header').onmousedown = (event) => event.preventDefault();
   platform.onBack(() => {
-    if (!closeTopmost() && !stopPath() && !popup.close() && !search.close() && !toolbar.back()) saving.leave(goHome);
+    if (!closeTopmost() && !stopPath() && !popup.close() && !search.close() && !toolbar.back()) leave(goHome);
     return true;
   });
-  platform.onReceived(() => saving.leave(goHome));
+  platform.onReceived(() => leave(goHome));
   platform.onPause(() => {
     engine.finishTyping();
     session.backup();
@@ -344,14 +416,13 @@ engine.setWriter(writer.name || t('writer.unknown'));
 const recents = createRecents(platform);
 let recent = []; // the files of the last time
 session = createSession({
-  type, engine, platform, converter: createConverter(), drafts: createDrafts(platform), recents, ...createQuestions(type),
+  type, engine, platform, converter: createConverter(), drafts: createDrafts(platform), recents, ask: askBefore, askPassword: askForPassword,
 });
-saving = createSaving({ type, session, platform, goHome, onSaved: async () => { recent = await recents.list(); } });
 engine.onHistory((now) => {
   Object.assign(can, now);
   showHistory();
 });
-const work = createFileWork({ session, platform, settled: saving.settled });
+const work = createFileWork({ session, platform, settled: async () => { await running; } });
 const post = createPost({ session, settings, last: await settings.get('list'), sender: await settings.get('sender'), openOther });
 const search = createSearch($('search'), engine, type, () => (isOff({}, tools.state.now) ? whyOff({}, tools.state.now) : undefined)), copying = createCopying(engine, platform);
 const tools = await createTools[type]();

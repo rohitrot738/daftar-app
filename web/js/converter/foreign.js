@@ -26,7 +26,7 @@ const format = (ext) => (ext ? { ext, type: typeOf(ext) } : null);
 export const mimeOf = (ext) => FORMATS[typeOf(ext)][ext];
 
 /** Whether it is a file that the app cannot write again as it was. */
-export const isForeign = (ext) => !['docx', 'xlsx', 'pptx', 'pdf'].includes(ext);
+export const isForeign = (ext) => !['docx', 'xlsx', 'pptx'].includes(ext);
 
 /**
  * @returns {{ext: string, type: 'word'|'cell'|'slide'|'pdf'|null}|null} null: none that the app can open

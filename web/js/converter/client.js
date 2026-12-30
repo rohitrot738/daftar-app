@@ -34,8 +34,7 @@ export function createConverter() {
     letters: (bytes, people, options) => run('letters', bytes, people, options),
     toEditor: (bytes, type) => run('toEditor', bytes, type),
     fromEditor: (bin, media, type, kept) => run('fromEditor', bin, media, type, kept),
-    /** @param {string[]} fonts  names of the engine's font files, as for toPdf() */
-    markPdf: async (bytes, changes, password, fonts) => run('markPdf', bytes, changes, password, await readFonts(fonts)),
+    /** @param {string[]} fonts  names of the engine's font files */
     toPdf: async (pages, media, fonts) => run('toPdf', pages, media, await readFonts(fonts)),
   };
 }

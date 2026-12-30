@@ -48,7 +48,7 @@ test('a PDF opens from the home screen, as wide as the phone, and is listed ther
   await page.waitForURL(/\/page\/pdf\/index\.html\?type=pdf&file=/);
   await ready();
   assert.equal(await page.locator('#name').innerText(), 'रिपोर्ट');
-  assert.equal(await status(), 'सेव है');
+  assert.equal(await status(), 'सिर्फ़ देखने के लिए');
   assert.equal(await place(), '1/6');
   assert.ok(Math.abs(await zoom() - 1) < 0.01);
   for (const { name, width, height } of await phone.controls()) assert.ok(width >= 48 && height >= 48, name);
@@ -263,12 +263,10 @@ test('two taps show a place larger and back, and a button shows the whole page',
   await page.waitForFunction(() => Math.abs(window.Daftar.pdfZoom(window.Asc.editor) - 1) < 0.01);
   await goTo('3'); // it lies across
   await isAt('3/6');
-  const wide = await zoom();
   await tool('fit').tap();
-  assert.equal(await tool('fit').getAttribute('aria-pressed'), 'true');
+  assert.equal(await tool('fit').getAttribute('aria-label'), 'स्क्रीन जितना चौड़ा दिखाएँ');
   await tool('fit').tap();
-  assert.equal(await tool('fit').getAttribute('aria-pressed'), 'false');
-  assert.equal(await zoom(), wide);
+  assert.equal(await tool('fit').getAttribute('aria-label'), 'पूरा पन्ना दिखाएँ');
   assert.equal(await place(), '3/6');
 });
 
@@ -277,16 +275,6 @@ test('two fingers zoom', async () => {
   await phone.drag([[150, 400], [250, 400]], [[120, 400], [280, 400]], [[80, 400], [320, 400]], [[50, 400], [350, 400]], 100);
   await page.waitForFunction(() => window.Daftar.pdfZoom(window.Asc.editor) > 1.5);
   assert.equal(await menu().isVisible(), false);
-});
-
-test('two fingers move the pages, which keep their size', async () => {
-  await openPdf();
-  const where = () => page.evaluate(() => ({ y: window.Asc.editor.getCurScroll().y, zoom: window.Daftar.pdfZoom(window.Asc.editor) })), before = await where();
-  await phone.drag([[150, 600], [250, 600]], [[150, 500], [255, 500]], [[150, 400], [250, 400]], [[150, 300], [245, 300]], 100);
-  await phone.wait();
-  const after = await where();
-  assert.ok(Math.abs(after.y - before.y - 300) < 110, `${before.y} → ${after.y}`); // the first step tells the engine only that they move
-  assert.equal(after.zoom, before.zoom);
 });
 
 test('at night the paper is dark, also the next time', async () => {
@@ -301,7 +289,7 @@ test('at night the paper is dark, also the next time', async () => {
   assert.ok(await light() > 200);
   await tool('night').tap();
   assert.ok(await light() < 128);
-  assert.equal(await tool('night').getAttribute('aria-pressed'), 'true');
+  assert.equal(await tool('night').getAttribute('aria-label'), 'दिन के रंग');
   await openFile('pdf', id);
   await ready();
   assert.ok(await light() < 128);

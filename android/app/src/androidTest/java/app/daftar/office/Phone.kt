@@ -74,6 +74,7 @@ class Phone(
             "${instrumentation.context.packageName}/${TestKeyboard::class.java.name}"
         for (command in listOf("settings put secure show_ime_with_hard_keyboard 1", "ime enable $keyboard", "ime set $keyboard", "settings put system font_scale $letters")) shell(command)
         until("letters $letters times as large") { app.resources.configuration.fontScale == letters }
+        clearTheScreen()
         if (isNew) app.filesDir.listFiles()!!.forEach { it.deleteRecursively() }
         if (!hasRealChooser) instrumentation.addMonitor(chooser)
         val start = app.packageManager.getLaunchIntentForPackage(app.packageName)!!
@@ -82,12 +83,22 @@ class Phone(
         untilHome()
     }
 
+    /** What a test has copied is shown by Android itself, over the first tools of the row, and at times that stays into the next tests. */
+    private fun clearTheScreen() {
+        if (!isCopyShown()) return
+        shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
+        until("what was copied is no longer shown", 20) { !isCopyShown() }
+    }
+
+    private fun isCopyShown() = "ClipboardOverlay" in shell("dumpsys window windows")
+
     override fun failed(error: Throwable, test: Description) {
         picture("failed ${test.methodName}")
         val focus = shell("dumpsys window").lines().filter { "mCurrentFocus" in it || "mImeShowing" in it }.map { it.trim() }
         tell("${test.methodName}: the page and what has reached it:\n${runCatching { js(STATE) }.getOrElse { it }}\n" +
             "Its faults: ${faults()}\nAndroid: $focus, the page has the focus: ${page?.hasFocus()}, keyboard: $hasKeyboard, " +
             "the second of two taps waits until nothing moves: ${injectNow == null}\n" +
+            "Android shows what was copied: ${isCopyShown()}\n" +
             "What Android has done with the screens of the app: ${screensMade()}")
     }
 

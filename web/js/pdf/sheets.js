@@ -1,4 +1,4 @@
-// The sheets of a PDF: what can become of the file, what it says of itself, its contents, its marks, and the way to a page.
+// The sheets of a PDF: what can become of the file, what it says of itself, its contents, and the way to a page.
 import { getLanguage, t } from '../strings.js';
 import { icon, make, openSheet } from '../ui.js';
 
@@ -49,31 +49,15 @@ export function openAbout(pdf, { name, size }) {
 
 export function openContents(pdf) {
   const contents = pdf.contents(), top = Math.min(...contents.map(({ level }) => level));
-  const close = openSheet(t('pdf.contents'), heading(t('pdf.contents')), make('div', { className: 'choices contents' }, ...contents.map(({ description, level, page, index }) => {
+  const close = openSheet(t('pdf.contents'), heading(t('pdf.contents')), make('div', { className: 'choices contents' }, ...contents.map(({ description, level, page }, i) => {
     const row = make('button', {
       onclick() {
         close();
-        pdf.goToContent(index);
+        pdf.goToContent(i);
       },
     }, make('span', { textContent: description }), make('small', { textContent: page >= 0 ? String(page + 1) : '' }));
     row.style.paddingLeft = `${20 + 18 * Math.min(level - top, 6)}px`;
     return row;
-  })));
-}
-
-const KINDS = { highlight: () => icon('highlight'), underline: () => icon('underline'), squiggly: () => icon('underline'), strikeout: () => icon('strikethrough'), ink: () => icon('ballpen'), note: () => icon('message-plus'), text: () => icon('cursor-text'), other: () => icon('pencil') };
-
-/** All marks in the order of the pages. @param {(id: string) => void} goTo */
-export function openMarks(pdf, goTo) {
-  const close = openSheet(t('pdf.marks'), heading(t('pdf.marks')), make('div', { className: 'choices contents marks' }, ...pdf.marks().map(({ id, kind, color, page, said, text }) => {
-    const dot = make('span', { className: 'dot' });
-    dot.style.background = `#${color}`;
-    return make('button', {
-      onclick() {
-        close();
-        goTo(id);
-      },
-    }, dot, KINDS[kind](), make('span', { textContent: text || said[0]?.text || t(`mark.${kind}`) }), make('small', { textContent: String(page + 1) }));
   })));
 }
 

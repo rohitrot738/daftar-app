@@ -35,7 +35,7 @@ cpSync('build/converter', `${OUT}/converter`, { recursive: true });
 // New files start as a copy of these, already in the engine's format.
 run('python3', 'templates/make_templates.py', 'build/templates');
 mkdirSync(`${OUT}/blank`);
-for (const type of ['word', 'cell', 'slide']) {
+for (const type in TYPES) {
   const { bin, kept } = toEditor(await loadX2t(), new Uint8Array(readFileSync(`build/templates/${type}.${TYPES[type].ext}`)), type);
   writeFileSync(`${OUT}/blank/${type}.bin`, bin);
   writeFileSync(`${OUT}/blank/${type}.json`, JSON.stringify(kept));
